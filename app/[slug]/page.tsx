@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getPageBySlug, getPages, getStrapiMediaUrl } from "@/lib/api";
+import type { Page } from "@/types/strapi";
 import BlockRenderer from "@/components/blocks/BlockRenderer";
 import { getSiteUrl } from "@/lib/seo/site";
 import { JsonLd } from "@/lib/seo/schema/core";
@@ -23,6 +24,20 @@ export async function generateStaticParams() {
   }
 }
 
+// Pages without an editor-written meta description fall back to the opening
+// text of their first text block, so they never ship without one.
+function deriveDescription(page: Page): string | undefined {
+  const text = page.content
+    ?.map((b) => (b.__component === "blocks.text-block" ? b.content : ""))
+    .join(" ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/[#*_>`\[\]()!-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!text) return `${page.title} | إسلام 24`;
+  return text.length > 155 ? `${text.slice(0, 152).replace(/\s+\S*$/, "")}…` : text;
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const page = await getPageBySlug(params.slug);
   if (!page) return { title: "Page Not Found" };
@@ -31,14 +46,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const ogImage = seo?.og_image?.url;
 
   const canonical = `${SITE_URL}/${params.slug}`;
+  const description = seo?.meta_description || deriveDescription(page);
   return {
     title: seo?.meta_title || page.title,
-    description: seo?.meta_description,
+    description,
     alternates: { canonical },
     robots: seo?.no_index ? { index: false, follow: false } : undefined,
     openGraph: {
       title: seo?.meta_title || page.title,
-      description: seo?.meta_description || undefined,
+      description,
       url: canonical,
       type: "website",
       images: ogImage ? [{ url: getStrapiMediaUrl(ogImage) }] : undefined,
@@ -61,7 +77,13 @@ export default async function DynamicPage({ params }: Props) {
         ]}
       />
       {page.content && page.content.length > 0 ? (
-        <BlockRenderer blocks={page.content} />
+        <>
+          {/* Content blocks carry no h1 of their own unless a hero block is used. */}
+          {!page.content.some((b) => b.__component === "blocks.hero") && (
+            <h1 className="sr-only">{page.title}</h1>
+          )}
+          <BlockRenderer blocks={page.content} />
+        </>
       ) : (
         <section className="py-24">
           <div className="mx-auto max-w-3xl px-6 text-center">

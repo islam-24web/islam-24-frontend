@@ -119,6 +119,24 @@ const nextConfig = {
         destination: "/category/:slug",
         permanent: true,
       },
+      // Category slugs that were linked from the old hardcoded header but
+      // never existed in Strapi (Ahrefs 404s). Point them at the real ones.
+      { source: "/category/category", destination: "/category/adhkar", permanent: true },
+      { source: "/category/addiction", destination: "/category/addiction-treatment", permanent: true },
+      {
+        source: "/category/masturbation-addiction",
+        destination: "/category/masturbation-addiction-treatment",
+        permanent: true,
+      },
+      { source: "/category/drug-addiction", destination: "/category/addiction-treatment", permanent: true },
+      { source: "/category/phone-addiction", destination: "/category/addiction-treatment", permanent: true },
+      // Articles linked from CMS content that haven't been written yet.
+      // Temporary (307) so search engines don't treat them as moved for good.
+      // These redirects win over real pages: remove the matching line here
+      // when an article with that slug is published.
+      { source: "/article/nofap-islam", destination: "/category/porn-addiction", permanent: false },
+      { source: "/article/porn-addiction-causes", destination: "/category/porn-addiction", permanent: false },
+      { source: "/article/relapse-recovery", destination: "/category/porn-addiction", permanent: false },
       // /blog?page=1 is identical to /blog — collapse it to one canonical URL.
       {
         source: "/blog",

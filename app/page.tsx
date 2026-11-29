@@ -13,6 +13,7 @@ export const revalidate = 300;
 export const metadata: Metadata = {
   title: "إسلام 24 — قرآن، سنة، أدعية، أذكار، أسماء الله الحسنى",
   description: "موقع إسلامي شامل: القرآن الكريم، الحديث النبوي، الفقه، السيرة، أسماء الله الحسنى، الأدعية والأذكار",
+  alternates: { canonical: "/" },
   openGraph: { title: "إسلام 24", description: "بوابتك الإسلامية الشاملة" },
 };
 
@@ -24,16 +25,14 @@ const navCategories = [
   { name: "السيرة", slug: "seerah" },
   { name: "أسماء الله", slug: "names-of-allah" },
   { name: "الأدعية", slug: "duas" },
-  { name: "الأذكار", slug: "category" },
+  { name: "الأذكار", slug: "adhkar" },
   { name: "رمضان", slug: "ramadan" },
   { name: "الحج", slug: "hajj-umrah" },
   { name: "الصلاة", slug: "prayer" },
   // اضافات جديدة
-  { name: "الإدمان", slug: "addiction", children: [
+  { name: "الإدمان", slug: "addiction-treatment", children: [
     { name: "إدمان الإباحية", slug: "porn-addiction" },
-    { name: "إدمان العادة السرية", slug: "masturbation-addiction" },
-    { name: "إدمان المخدرات", slug: "drug-addiction" },
-    { name: "إدمان الجوال", slug: "phone-addiction" },
+    { name: "إدمان العادة السرية", slug: "masturbation-addiction-treatment" },
   ]},
   { name: "الصحة النفسية", slug: "mental-health" },
   { name: "الزواج", slug: "marriage-family" },
@@ -47,7 +46,7 @@ const displaySections = [
   { name: "السيرة النبوية", slug: "seerah" },
   { name: "أسماء الله الحسنى", slug: "names-of-allah" },
   { name: "الأدعية", slug: "duas" },
-  { name: "الأذكار", slug: "category" },
+  { name: "الأذكار", slug: "adhkar" },
   { name: "رمضان والصيام", slug: "ramadan" },
   { name: "الحج والعمرة", slug: "hajj-umrah" },
   { name: "الصلاة وأحكامها", slug: "prayer" },
@@ -218,7 +217,8 @@ export default async function HomePage() {
 
   return (
     <div dir="rtl" className="site-page min-h-screen">
-      <main className="site-main max-w-7xl mx-auto px-4">
+      <div className="site-main max-w-7xl mx-auto px-4">
+        <h1 className="sr-only">إسلام 24 — قرآن، سنة، أدعية، أذكار، أسماء الله الحسنى</h1>
         <div className="flex flex-col lg:flex-row gap-8 xl:gap-10">
           {/* Content */}
           <div className="site-stack flex-1 min-w-0">
@@ -307,7 +307,7 @@ export default async function HomePage() {
             </div>
           </aside>
         </div>
-      </main>
+      </div>
 
     </div>
   );

@@ -336,9 +336,11 @@ export async function getNavigation(): Promise<Navigation | null> {
     const res = await strapiFetch<StrapiResponse<Navigation>>({
       path: "/navigation",
       params: {
-        "populate[logo]": "*",
-        "populate[links]": "*",
-        "populate[nav_items][populate][sub_items]": "*",
+        // Strapi 5 rejects "*" here (400 "Invalid key related at logo.related"),
+        // which silently fell back to the hardcoded header with dead links.
+        "populate[logo]": "true",
+        "populate[links]": "true",
+        "populate[nav_items][populate][sub_items]": "true",
       },
       tags: ["navigation"],
       revalidate: 300,

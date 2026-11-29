@@ -19,6 +19,8 @@ const HTML_TAG_RE = /<\/?html\b[^>]*>/gi;
 const HEAD_BLOCK_RE = /<head\b[^>]*>[\s\S]*?<\/head>/gi;
 const BODY_TAG_RE = /<\/?body\b[^>]*>/gi;
 // Defensive: catch any of these that slip through outside a <head> block.
+const H1_OPEN_RE = /<h1(\s[^>]*)?>/gi;
+const H1_CLOSE_RE = /<\/h1\s*>/gi;
 const ORPHAN_HEAD_TAG_RE = /<(title|meta|link|base)\b[^>]*(?:\/>|>[\s\S]*?<\/\1>)/gi;
 
 export function sanitizeArticleBody(html: string): string {
@@ -31,5 +33,9 @@ export function sanitizeArticleBody(html: string): string {
     .replace(HTML_TAG_RE, "")
     .replace(BODY_TAG_RE, "")
     .replace(ORPHAN_HEAD_TAG_RE, "")
+    // The article page renders the title as the page's only <h1>; body
+    // headings pasted as <h1> become <h2> so each page keeps a single h1.
+    .replace(H1_OPEN_RE, "<h2$1")
+    .replace(H1_CLOSE_RE, "</h2>")
     .trim();
 }

@@ -16,6 +16,7 @@ import FAQList from "@/components/article/FAQList";
 import Sources from "@/components/article/Sources";
 import PairedNamesPanel from "@/components/asma-allah/PairedNamesPanel";
 import { addHeadingAnchors } from "@/lib/article/headings";
+import { sanitizeArticleBody } from "@/lib/article/sanitize";
 
 const SITE_URL = getSiteUrl();
 
@@ -73,7 +74,7 @@ export default async function DivineNamePage({ params }: Props) {
     { name: name.arabic, url: canonical },
   ];
 
-  const { html: body } = addHeadingAnchors(name.body || "");
+  const { html: body } = addHeadingAnchors(sanitizeArticleBody(name.body || ""));
 
   const faqPageId = name.faqs && name.faqs.length > 0 ? `${canonical}#faq` : undefined;
   const faqNode = name.faqs && faqPageId ? buildFAQPage(name.faqs, faqPageId) : null;
