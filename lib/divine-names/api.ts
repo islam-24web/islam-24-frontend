@@ -1,7 +1,6 @@
 /**
- * Divine Names — entity client. Kept separate from `lib/api.ts` (editorial)
- * and `lib/jobs/api.ts` (jobs vertical), per the chassis convention of
- * one client per data domain.
+ * Divine Names — entity client. Kept separate from `lib/api.ts` (editorial),
+ * per the chassis convention of one client per data domain.
  */
 
 import type { StrapiResponse, DivineName, DivineNameRef } from "@/types/strapi";

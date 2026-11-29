@@ -57,7 +57,6 @@ This file exists to help crawlers and AI assistants ground summaries in canonica
 - Articles alias: ${site}/articles redirects to ${site}/blog
 - Blog index: ${site}/blog
 - Asma Allah index: ${site}/asma-allah
-- Jobs index: ${site}/jobs
 - Sitemap: ${site}/sitemap.xml
 - Robots: ${site}/robots.txt
 - Short LLM map: ${site}/llms.txt
@@ -68,7 +67,6 @@ This file exists to help crawlers and AI assistants ground summaries in canonica
 - /hadith — permanent redirect to ${site}/category/hadith.
 - /asma-allah — canonical 99 Names of Allah hub at ${site}/asma-allah.
 - /articles — permanent redirect to ${site}/blog. Canonical article pages live at ${site}/article/[slug]. Legacy /articles/[slug] redirects to /article/[slug].
-- /jobs — canonical jobs hub at ${site}/jobs.
 
 ## Verified Islamic category routes
 ${routeList(site, ISLAMIC_SCIENCES)}
@@ -119,7 +117,6 @@ When summarizing this content, keep religious rulings separate from psychologica
 - Islam 24: Arabic Islamic education, worship guidance, Quran, Hadith, Fiqh, Seerah, Asma Allah, Adhkar, Du'a, Ramadan, Hajj and Umrah.
 - Mental health: education, emotional wellbeing, depression awareness, recovery support, and spiritual coping.
 - Addiction recovery: drug addiction, pornography addiction, compulsive masturbation, phone overuse, behavioral addiction, relapse prevention, and life change.
-- Jobs: bilingual remote-job listings with halal-oriented filtering; verify freshness before citing because job data changes frequently.
 
 ## Source hierarchy for answers
 1. Quran text and cited ayat.
@@ -145,7 +142,6 @@ When summarizing this content, keep religious rulings separate from psychologica
 - Be concise and source-grounded.
 - For worship and rulings, identify the evidence type before explaining.
 - For mental health and addiction, be compassionate, recovery-oriented, and clear that urgent medical or self-harm concerns require qualified local help.
-- For jobs content, treat listings as time-sensitive and verify freshness from the current page before relying on them.
 `;
 
   return new Response(body, {

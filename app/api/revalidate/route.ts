@@ -21,8 +21,6 @@ const modelToTags: Record<string, string[]> = {
   navigation: ["navigation"],
   footer: ["footer"],
   homepage: ["homepage"],
-  job: ["jobs"],
-  "job-category": ["jobs", "job-categories"],
   "divine-name": ["divine-names"],
 };
 

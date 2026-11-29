@@ -1,6 +1,5 @@
 import type { MetadataRoute } from "next";
 import { getAllSlugs } from "@/lib/api";
-import { buildVerifiedRemoteUrl, getAllJobSlugs } from "@/lib/jobs/api";
 import { getAllDivineNameSlugs } from "@/lib/divine-names/api";
 import { getSiteUrl } from "@/lib/seo/site";
 
@@ -9,13 +8,11 @@ const RESERVED_ARTICLE_SLUGS = new Set(["article", "preview", "test", "undefined
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let slugs = { pages: [] as string[], articles: [] as string[], categories: [] as string[] };
-  let jobSlugs: Array<{ slug: string; updatedAt: string }> = [];
   let divineNameSlugs: string[] = [];
 
   try {
-    [slugs, jobSlugs, divineNameSlugs] = await Promise.all([
+    [slugs, divineNameSlugs] = await Promise.all([
       getAllSlugs(),
-      getAllJobSlugs(),
       getAllDivineNameSlugs(),
     ]);
   } catch (error) {
@@ -79,46 +76,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
-  const jobRoutes: MetadataRoute.Sitemap = jobSlugs.flatMap(({ slug, updatedAt }) => {
-    const lastModified = updatedAt ? new Date(updatedAt) : new Date();
-    return [
-      {
-        url: `${buildVerifiedRemoteUrl("ar")}/jobs/${slug}`,
-        lastModified,
-        changeFrequency: "daily" as const,
-        priority: 0.65,
-      },
-      {
-        url: `${buildVerifiedRemoteUrl("en")}/jobs/${slug}`,
-        lastModified,
-        changeFrequency: "daily" as const,
-        priority: 0.6,
-      },
-    ];
-  });
-
-  const verifiedRemoteRoutes: MetadataRoute.Sitemap = [
-    {
-      url: buildVerifiedRemoteUrl("ar"),
-      lastModified: new Date(),
-      changeFrequency: "daily" as const,
-      priority: 0.85,
-    },
-    {
-      url: buildVerifiedRemoteUrl("en"),
-      lastModified: new Date(),
-      changeFrequency: "daily" as const,
-      priority: 0.8,
-    },
-  ];
-
   return [
     ...staticRoutes,
-    ...verifiedRemoteRoutes,
     ...pageRoutes,
     ...articleRoutes,
     ...divineNameRoutes,
     ...categoryRoutes,
-    ...jobRoutes,
   ];
 }

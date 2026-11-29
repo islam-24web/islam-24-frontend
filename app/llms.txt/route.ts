@@ -53,7 +53,6 @@ export async function GET(): Promise<Response> {
 - [Articles](${site}/articles): redirects to the canonical blog index
 - [Blog index](${site}/blog): canonical long-form article index, filterable by category
 - [Asma Allah — 99 Names of Allah](${site}/asma-allah): meanings, evidence, and du'a
-- [Jobs](${site}/jobs): halal-filtered remote jobs, bilingual Arabic / English
 
 ## Canonical route map
 - / — [Homepage](${site}/)
@@ -61,7 +60,6 @@ export async function GET(): Promise<Response> {
 - /hadith — redirects to [Hadith](${site}/category/hadith)
 - /asma-allah — [99 Names of Allah](${site}/asma-allah)
 - /articles — redirects to [Blog index](${site}/blog); canonical article URLs live under ${site}/article/
-- /jobs — [Jobs](${site}/jobs)
 
 ## Verified category routes
 ${categoryLinks(site)}
