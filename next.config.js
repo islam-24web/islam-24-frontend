@@ -137,13 +137,8 @@ const nextConfig = {
       { source: "/article/nofap-islam", destination: "/category/porn-addiction", permanent: false },
       { source: "/article/porn-addiction-causes", destination: "/category/porn-addiction", permanent: false },
       { source: "/article/relapse-recovery", destination: "/category/porn-addiction", permanent: false },
-      // /blog?page=1 is identical to /blog — collapse it to one canonical URL.
-      {
-        source: "/blog",
-        has: [{ type: "query", key: "page", value: "1" }],
-        destination: "/blog",
-        permanent: true,
-      },
+      // /blog?page=1 → /blog is handled inside app/blog/page.tsx: a rule here
+      // looped onto itself because Next keeps the query string on redirects.
     ];
   },
 };

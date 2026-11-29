@@ -4,12 +4,13 @@ import Link from "next/link";
 import { getCategoryBySlug, getCategories, getArticles, getStrapiMediaUrl } from "@/lib/api";
 import ArticleCard from "@/components/blog/ArticleCard";
 import Pagination from "@/components/ui/Pagination";
-import { getSiteUrl } from "@/lib/seo/site";
+import { DEFAULT_OG_IMAGE, getSiteUrl } from "@/lib/seo/site";
 import { JsonLd } from "@/lib/seo/schema/core";
 import { buildBreadcrumb } from "@/lib/seo/schema/breadcrumb";
 import { buildItemList } from "@/lib/seo/schema/item-list";
 
 const SITE_URL = getSiteUrl();
+const DEFAULT_OG = { url: DEFAULT_OG_IMAGE.url, width: DEFAULT_OG_IMAGE.width, height: DEFAULT_OG_IMAGE.height };
 
 interface Props {
   params: { slug: string };
@@ -25,22 +26,34 @@ export async function generateStaticParams() {
   }
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const category = await getCategoryBySlug(params.slug);
   if (!category) return { title: "Category Not Found" };
 
   const { name, seo, description } = category;
   const ogImage = seo?.og_image?.url;
+  const page = Number(searchParams.page);
+  const url = `${SITE_URL}/category/${params.slug}${page > 1 ? `?page=${page}` : ""}`;
+  const baseTitle = seo?.meta_title || `مقالات ${name}`;
+  const title = page > 1 ? `${baseTitle} — صفحة ${page}` : baseTitle;
+  // Editor descriptions are often one short line; pad them to a useful
+  // snippet length (Ahrefs flags < 70 chars) without exceeding ~160.
+  const base = (seo?.meta_description || description || "").trim();
+  const metaDescription =
+    base.length >= 70
+      ? base
+      : `${base ? `${base} ` : ""}مقالات ${name} على إسلام 24: شرح مبسط بأدلة من القرآن الكريم والسنة النبوية وأقوال العلماء.`.slice(0, 160);
 
   return {
-    title: seo?.meta_title || `${name} Articles`,
-    description: seo?.meta_description || description || `Browse all articles in ${name}`,
-    alternates: { canonical: `${SITE_URL}/category/${params.slug}` },
+    title,
+    description: metaDescription,
+    alternates: { canonical: url },
     openGraph: {
-      title: seo?.meta_title || `${name} Articles`,
-      description: seo?.meta_description || description || `Browse all articles in ${name}`,
-      url: `${SITE_URL}/category/${params.slug}`,
-      images: ogImage ? [{ url: getStrapiMediaUrl(ogImage) }] : undefined,
+      type: "website",
+      title,
+      description: metaDescription,
+      url,
+      images: [ogImage ? { url: getStrapiMediaUrl(ogImage) } : DEFAULT_OG],
     },
   };
 }

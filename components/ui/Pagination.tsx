@@ -22,8 +22,9 @@ export default function Pagination({
         if (k !== "page") params.set(k, v);
       });
     }
-    params.set("page", String(page));
-    return `${basePath}?${params.toString()}`;
+    if (page > 1) params.set("page", String(page));
+    const qs = params.toString();
+    return qs ? `${basePath}?${qs}` : basePath;
   };
 
   const pages = Array.from({ length: pageCount }, (_, i) => i + 1);
@@ -50,7 +51,7 @@ export default function Pagination({
           <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
           </svg>
-          Prev
+          السابق
         </Link>
       )}
 
@@ -86,7 +87,7 @@ export default function Pagination({
           href={buildHref(currentPage + 1)}
           className="site-muted inline-flex h-10 items-center gap-1 rounded-lg px-3 text-sm font-bold transition-colors hover:bg-[color:var(--site-surface-soft)]"
         >
-          Next
+          التالي
           <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
           </svg>

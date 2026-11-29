@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { getArticleBySlug, getArticles, getRelatedArticles, getStrapiMediaUrl } from "@/lib/api";
-import { getSiteUrl } from "@/lib/seo/site";
+import { getSiteUrl, DEFAULT_OG_IMAGE } from "@/lib/seo/site";
 import { JsonLd, type SchemaNode } from "@/lib/seo/schema/core";
 import { buildBlogPosting } from "@/lib/seo/schema/blog-posting";
 import { buildBreadcrumb } from "@/lib/seo/schema/breadcrumb";
@@ -60,7 +60,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       url: canonical,
       publishedTime: published_date,
       authors: [author_name],
-      images: ogImage ? [{ url: getStrapiMediaUrl(ogImage), width: 1200, height: 630 }] : undefined,
+      images: [ogImage ? { url: getStrapiMediaUrl(ogImage), width: 1200, height: 630 } : { url: DEFAULT_OG_IMAGE.url, width: DEFAULT_OG_IMAGE.width, height: DEFAULT_OG_IMAGE.height }],
     },
     twitter: {
       card: "summary_large_image",

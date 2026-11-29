@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { DEFAULT_OG_IMAGE } from "@/lib/seo/site";
 import Image from "next/image";
 import Link from "next/link";
 import { getApprovedHomepageCategories, getArticles, getCategories, getHomepage, getStrapiMediaUrl } from "@/lib/api";
@@ -14,7 +15,13 @@ export const metadata: Metadata = {
   title: "إسلام 24 — قرآن، سنة، أدعية، أذكار، أسماء الله الحسنى",
   description: "موقع إسلامي شامل: القرآن الكريم، الحديث النبوي، الفقه، السيرة، أسماء الله الحسنى، الأدعية والأذكار",
   alternates: { canonical: "/" },
-  openGraph: { title: "إسلام 24", description: "بوابتك الإسلامية الشاملة" },
+  openGraph: {
+    type: "website",
+    url: "/",
+    title: "إسلام 24",
+    description: "بوابتك الإسلامية الشاملة: القرآن، السنة، الفقه، السيرة، أسماء الله الحسنى، الأدعية والأذكار.",
+    images: [{ url: DEFAULT_OG_IMAGE.url, width: DEFAULT_OG_IMAGE.width, height: DEFAULT_OG_IMAGE.height }],
+  },
 };
 
 // NAV: matches ACTUAL Strapi category slugs

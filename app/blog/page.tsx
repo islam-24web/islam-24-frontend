@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { permanentRedirect } from "next/navigation";
 import { getArticles, getCategories } from "@/lib/api";
-import { getSiteUrl } from "@/lib/seo/site";
+import { DEFAULT_OG_IMAGE, getSiteUrl } from "@/lib/seo/site";
 import { JsonLd } from "@/lib/seo/schema/core";
 import { buildItemList } from "@/lib/seo/schema/item-list";
 import ArticleCard from "@/components/blog/ArticleCard";
 import Pagination from "@/components/ui/Pagination";
 
 const SITE_URL = getSiteUrl();
+const DEFAULT_OG = { url: DEFAULT_OG_IMAGE.url, width: DEFAULT_OG_IMAGE.width, height: DEFAULT_OG_IMAGE.height };
 
 interface Props {
   searchParams: { page?: string; category?: string };
@@ -15,25 +17,29 @@ interface Props {
 
 export function generateMetadata({ searchParams }: Props): Metadata {
   const category = searchParams.category;
-  // `?page=1` is canonical-equivalent to no page param (and is 301'd to /blog
-  // in next.config.js redirects). Page >1 keeps its own canonical so paginated
-  // listings stay indexable and don't collapse into /blog.
+  // A filtered listing duplicates the category page, so it points there.
+  // Plain pagination (page > 1) keeps its own canonical so it stays indexable.
   const page = Number(searchParams.page);
   const canonical = category
-    ? page > 1
-      ? `${SITE_URL}/blog?category=${category}&page=${page}`
-      : `${SITE_URL}/blog?category=${category}`
+    ? `${SITE_URL}/category/${encodeURIComponent(category)}${page > 1 ? `?page=${page}` : ""}`
     : page > 1
       ? `${SITE_URL}/blog?page=${page}`
       : `${SITE_URL}/blog`;
+  const title = page > 1 ? `جميع المقالات — صفحة ${page}` : "جميع المقالات";
+  const description =
+    "أحدث مقالات إسلام 24 في القرآن والحديث والفقه والسيرة والأدعية والأذكار والصحة النفسية وعلاج الإدمان، بمصادر موثوقة من الكتاب والسنة.";
   return {
-    title: "Blog",
-    description: "Read our latest articles, tutorials, and insights.",
+    title,
+    description,
     alternates: { canonical },
+    openGraph: { type: "website", url: canonical, title, description, images: [DEFAULT_OG] },
   };
 }
 
 export default async function BlogPage({ searchParams }: Props) {
+  if (searchParams.page === "1") {
+    permanentRedirect(searchParams.category ? `/blog?category=${encodeURIComponent(searchParams.category)}` : "/blog");
+  }
   const currentPage = Number(searchParams.page) || 1;
   const categorySlug = searchParams.category;
 

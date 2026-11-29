@@ -1,3 +1,4 @@
+import { DEFAULT_OG_IMAGE, getSiteUrl } from "@/lib/seo/site"
 import { notFound } from 'next/navigation'
 
 const APPS: Record<string, { title: string; description: string }> = {
@@ -18,7 +19,19 @@ export async function generateMetadata({
 }) {
   const app = APPS[params.slug]
   if (!app) return {}
-  return { title: app.title, description: app.description }
+  const url = `${getSiteUrl()}/apps/${params.slug}`
+  return {
+    title: app.title,
+    description: app.description,
+    alternates: { canonical: url },
+    openGraph: {
+      type: 'website',
+      url,
+      title: app.title,
+      description: app.description,
+      images: [{ url: DEFAULT_OG_IMAGE.url, width: DEFAULT_OG_IMAGE.width, height: DEFAULT_OG_IMAGE.height }],
+    },
+  }
 }
 
 export default function AppPage({
@@ -29,6 +42,8 @@ export default function AppPage({
   if (!APPS[params.slug]) notFound()
 
   return (
+    <>
+    <h1 className="sr-only">{APPS[params.slug].title}</h1>
     <iframe
       src={`/apps/${params.slug}/index.html`}
       style={{
@@ -41,6 +56,7 @@ export default function AppPage({
       }}
       title={APPS[params.slug].title}
     />
+    </>
   )
 }
 // ادناه عشان لو حبيب اضيف تطبيق تاني 

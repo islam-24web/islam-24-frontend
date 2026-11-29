@@ -6,7 +6,7 @@ import {
   getAllDivineNameSlugs,
   getAllDivineNames,
 } from "@/lib/divine-names/api";
-import { getSiteUrl } from "@/lib/seo/site";
+import { DEFAULT_OG_IMAGE, getSiteUrl } from "@/lib/seo/site";
 import { JsonLd, type SchemaNode } from "@/lib/seo/schema/core";
 import { buildBreadcrumb } from "@/lib/seo/schema/breadcrumb";
 import { buildDefinedTerm } from "@/lib/seo/schema/defined-term";
@@ -33,14 +33,22 @@ export async function generateStaticParams() {
   }
 }
 
+// Search snippets cut off around 160 chars; trim long quick answers at a
+// word boundary instead of letting Google truncate mid-word.
+function clampDescription(text: string, max = 158): string {
+  if (text.length <= max) return text;
+  return `${text.slice(0, max - 1).replace(/\s+\S*$/, "")}…`;
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const name = await getDivineNameBySlug(params.slug);
   if (!name) return { title: "غير موجود" };
   const title = `${name.arabic} — الاسم ${name.number} من أسماء الله الحسنى`;
-  const description =
+  const description = clampDescription(
     name.quickAnswer?.trim() ||
-    name.seo?.meta_description ||
-    `الاسم رقم ${name.number} من أسماء الله الحسنى. الشرح، المعنى، وروده في القرآن والسنة.`;
+      name.seo?.meta_description ||
+      `الاسم رقم ${name.number} من أسماء الله الحسنى. الشرح، المعنى، وروده في القرآن والسنة.`,
+  );
   const canonical = `${SITE_URL}/asma-allah/${params.slug}`;
   return {
     title: name.seo?.meta_title || title,
@@ -52,6 +60,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       url: canonical,
       title,
       description,
+      images: [{ url: DEFAULT_OG_IMAGE.url, width: DEFAULT_OG_IMAGE.width, height: DEFAULT_OG_IMAGE.height }],
     },
   };
 }

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getPageBySlug, getPages, getStrapiMediaUrl } from "@/lib/api";
 import type { Page } from "@/types/strapi";
 import BlockRenderer from "@/components/blocks/BlockRenderer";
-import { getSiteUrl } from "@/lib/seo/site";
+import { DEFAULT_OG_IMAGE, getSiteUrl } from "@/lib/seo/site";
 import { JsonLd } from "@/lib/seo/schema/core";
 import { buildBreadcrumb } from "@/lib/seo/schema/breadcrumb";
 
@@ -57,7 +57,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description,
       url: canonical,
       type: "website",
-      images: ogImage ? [{ url: getStrapiMediaUrl(ogImage) }] : undefined,
+      images: [ogImage ? { url: getStrapiMediaUrl(ogImage) } : { url: DEFAULT_OG_IMAGE.url, width: DEFAULT_OG_IMAGE.width, height: DEFAULT_OG_IMAGE.height }],
     },
   };
 }

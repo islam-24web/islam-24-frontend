@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getAllDivineNames } from "@/lib/divine-names/api";
-import { getSiteUrl } from "@/lib/seo/site";
+import { DEFAULT_OG_IMAGE, getSiteUrl } from "@/lib/seo/site";
 import { JsonLd } from "@/lib/seo/schema/core";
 import { buildBreadcrumb } from "@/lib/seo/schema/breadcrumb";
 import { buildItemList } from "@/lib/seo/schema/item-list";
@@ -12,9 +12,9 @@ const PAGE_URL = `${SITE_URL}/asma-allah`;
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: "أسماء الله الحسنى — التسعة والتسعون اسمًا كاملة بالشرح والمعاني",
+  title: "أسماء الله الحسنى — 99 اسمًا بالشرح والمعاني",
   description:
-    "موسوعة أسماء الله الحسنى التسعة والتسعين كاملة: اللفظ بالعربية، النطق، الجذر، المعنى، وردها في القرآن والسنة، والأسماء المقترنة. مرجع منظم من الكتاب والسنة وأقوال العلماء.",
+    "أسماء الله الحسنى التسعة والتسعون كاملة: النطق والجذر والمعنى، وورودها في القرآن والسنة، والأسماء المقترنة، بمصادر من الكتاب والسنة.",
   alternates: { canonical: PAGE_URL },
   openGraph: {
     type: "website",
@@ -22,6 +22,7 @@ export const metadata: Metadata = {
     title: "أسماء الله الحسنى",
     description:
       "التسعة والتسعون اسمًا — مرجع كامل بالعربية والإنجليزية مع الشرح والمصادر.",
+    images: [{ url: DEFAULT_OG_IMAGE.url, width: DEFAULT_OG_IMAGE.width, height: DEFAULT_OG_IMAGE.height }],
   },
 };
 
