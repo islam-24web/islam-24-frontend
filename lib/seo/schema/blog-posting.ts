@@ -66,14 +66,20 @@ export function buildBlogPosting(
   const canonicalUrl = article.seo?.canonical_url || `${siteUrl}/article/${article.slug}`;
   const description = article.seo?.meta_description || article.excerpt;
   const speakableSummary = article.quickAnswer?.trim() || article.excerpt?.trim();
+  // datePublished must match the date shown on the page (published_date, set
+  // by the editor), not Strapi's system publishedAt. dateModified never
+  // precedes it.
+  const datePublished = article.published_date || article.publishedAt;
+  const modified = article.lastReviewedAt || article.updatedAt;
+  const dateModified = modified && modified > datePublished ? modified : datePublished;
 
   const node: SchemaNode = {
     "@type": "BlogPosting",
     "@id": `${canonicalUrl}#article`,
     headline: truncateHeadline(article.title),
     description,
-    datePublished: article.publishedAt,
-    dateModified: article.lastReviewedAt || article.updatedAt,
+    datePublished,
+    dateModified,
     author: { "@id": SCHEMA_IDS.organization },
     publisher: { "@id": SCHEMA_IDS.organization },
     mainEntityOfPage: { "@type": "WebPage", "@id": canonicalUrl },

@@ -398,24 +398,37 @@ export async function getFooter(): Promise<Footer | null> {
 
 // ─── Sitemap Helpers ────────────────────────────────────────────────
 
-export async function getAllSlugs(): Promise<{
+export interface SitemapSlugs {
   pages: string[];
   articles: string[];
   categories: string[];
-}> {
+  /** slug → ISO date of the last real change, matching the page's schema dateModified. */
+  pageDates: Record<string, string>;
+  articleDates: Record<string, string>;
+  categoryDates: Record<string, string>;
+}
+
+export async function getAllSlugs(): Promise<SitemapSlugs> {
   try {
     const [pagesRes, articlesRes, categoriesRes] = await Promise.all([
-      strapiFetch<StrapiResponse<{ slug: string }[]>>({
+      strapiFetch<StrapiResponse<{ slug: string; updatedAt: string }[]>>({
         path: "/pages",
-        params: { "fields[0]": "slug" },
+        params: { "fields[0]": "slug", "fields[1]": "updatedAt" },
         revalidate: 3600,
       }),
       strapiFetch<
-        StrapiResponse<{ slug: string; category?: { slug: string; parent?: { slug: string } | null } | null }[]>
+        StrapiResponse<{
+          slug: string;
+          updatedAt: string;
+          lastReviewedAt?: string | null;
+          category?: { slug: string; parent?: { slug: string } | null } | null;
+        }[]>
       >({
         path: "/articles",
         params: {
           "fields[0]": "slug",
+          "fields[1]": "updatedAt",
+          "fields[2]": "lastReviewedAt",
           "pagination[pageSize]": "1000",
           "populate[category][fields][0]": "slug",
           "populate[category][populate][parent][fields][0]": "slug",
@@ -429,24 +442,35 @@ export async function getAllSlugs(): Promise<{
       }),
     ]);
 
+    // Same rule as BlogPosting.dateModified, so sitemap and schema agree.
+    const articleDates: Record<string, string> = {};
+    for (const a of articlesRes.data) articleDates[a.slug] = a.lastReviewedAt || a.updatedAt;
+
+    // A category changes when its newest article (direct or via a child) does.
+    const categoryDates: Record<string, string> = {};
+    for (const a of articlesRes.data) {
+      for (const slug of [a.category?.slug, a.category?.parent?.slug]) {
+        if (!slug) continue;
+        const date = articleDates[a.slug];
+        if (!categoryDates[slug] || date > categoryDates[slug]) categoryDates[slug] = date;
+      }
+    }
+
     return {
       pages: pagesRes.data.map((p) => p.slug),
       articles: articlesRes.data.map((a) => a.slug),
       // Only categories that actually hold articles (directly or through a
       // child category): empty category pages are thin content.
-      categories: categoriesRes.data
-        .map((c) => c.slug)
-        .filter((slug) =>
-          articlesRes.data.some(
-            (a) => a.category?.slug === slug || a.category?.parent?.slug === slug,
-          ),
-        ),
+      categories: categoriesRes.data.map((c) => c.slug).filter((slug) => slug in categoryDates),
+      pageDates: Object.fromEntries(pagesRes.data.map((p) => [p.slug, p.updatedAt])),
+      articleDates,
+      categoryDates,
     };
   } catch (error) {
     console.warn(
       `[Strapi] Failed to fetch slugs for sitemap — returning empty. ` +
       `Error: ${error instanceof Error ? error.message : error}`
     );
-    return { pages: [], articles: [], categories: [] };
+    return { pages: [], articles: [], categories: [], pageDates: {}, articleDates: {}, categoryDates: {} };
   }
 }
