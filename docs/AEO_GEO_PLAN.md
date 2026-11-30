@@ -52,10 +52,10 @@
 
 | # | المتطلب | الحالة | الدليل | الحل | قوة الدليل | الأولوية | الجهد |
 |---|---|---|---|---|---|---|---|
-| 1 | جوجل يقدر يجيب CSS/JS والصور | **BROKEN** | `app/robots.ts:12` فيه `Disallow: /_next/`. ده بيمنع `/_next/static` (CSS/JS) و`/_next/image` (كل صور الموقع). | نشيل `/_next/` من الـ disallow | رسمي | P0 | 5 دقايق |
-| 2 | lastmod حقيقي في الـ sitemap | **BROKEN** | `app/sitemap.ts`: كل الصفحات `lastModified: new Date()`. جوجل بيتجاهل lastmod لما يكتشف إنه مش دقيق. | نستخدم `lastReviewedAt` أو `updatedAt` لكل مقالة | رسمي | P0 | ساعة |
-| 3 | التحديث الفوري عند النشر | **BROKEN** | الـ webhook في Strapi بيبعت لـ `https://www.islam-24.com/api/revalidate`، و`www` بيتحوّل 301، والـ POST بيضيع في التحويل. زرار Trigger في Strapi رجّع **Error 405** (اتجرّب في 30 نوفمبر). | نغيّر الرابط لـ `https://islam-24.com/api/revalidate` | — | P0 | دقيقة |
-| 4 | التاريخ في الـ schema زي التاريخ الظاهر | **PARTIAL** | الصفحة بتعرض `published_date`، والـ schema بيستخدم `publishedAt` (تاريخ النظام). | نوحّدهم على `published_date` | توصية رسمية | P1 | 15 دقيقة |
+| 1 | جوجل يقدر يجيب CSS/JS والصور | **FIXED** (9417946) | `app/robots.ts:12` فيه `Disallow: /_next/`. ده بيمنع `/_next/static` (CSS/JS) و`/_next/image` (كل صور الموقع). | نشيل `/_next/` من الـ disallow | رسمي | P0 | 5 دقايق |
+| 2 | lastmod حقيقي في الـ sitemap | **FIXED** (9417946) | `app/sitemap.ts`: كل الصفحات `lastModified: new Date()`. جوجل بيتجاهل lastmod لما يكتشف إنه مش دقيق. | نستخدم `lastReviewedAt` أو `updatedAt` لكل مقالة | رسمي | P0 | ساعة |
+| 3 | التحديث الفوري عند النشر | **FIXED** (Trigger = Success) | الـ webhook في Strapi بيبعت لـ `https://www.islam-24.com/api/revalidate`، و`www` بيتحوّل 301، والـ POST بيضيع في التحويل. زرار Trigger في Strapi رجّع **Error 405** (اتجرّب في 30 نوفمبر). | نغيّر الرابط لـ `https://islam-24.com/api/revalidate` | — | P0 | دقيقة |
+| 4 | التاريخ في الـ schema زي التاريخ الظاهر | **FIXED** (9417946) | الصفحة بتعرض `published_date`، والـ schema بيستخدم `publishedAt` (تاريخ النظام). | نوحّدهم على `published_date` | توصية رسمية | P1 | 15 دقيقة |
 | 5 | الكاتب شخص حقيقي له صفحة | **MISSING** | `author_name` نص حر. في الـ schema `author` = المؤسسة (`blog-posting.ts:84`). | collection جديد اسمه Author + صفحات `/author/[slug]` + Person schema | توصية رسمية | P1 | 1–2 يوم |
 | 6 | مراجع طبي وتاريخ مراجعة | **MISSING** | مفيش relation للمراجع. `lastReviewedAt` موجود. | `medical_reviewer` (→Author) و`next_review_due` + `MedicalWebPage.reviewedBy/lastReviewed` | توصية رسمية (YMYL) | P1 | يوم |
 | 7 | سياسة تحريرية ومراجعة طبية | **MISSING** | مفيش صفحة. Organization schema من غير `publishingPrinciples`. | صفحتين في Strapi (Pages) + ربطهم في الفوتر والـ schema | توصية رسمية | P1 | نص يوم (كود) |
@@ -68,7 +68,7 @@
 | 14 | بيانات المؤسسة من مكان واحد | **PARTIAL** | الوصف والاسم مكتوبين في الكود (`organization.ts`) و`SITE_PROFILES` فاضي | Single type اسمه Site Settings في Strapi: الاسم والوصف والشعار وsameAs وknowsAbout وتواصل. منه بيتولد الـ schema وllms.txt والفوتر. | توصية رسمية | P1 | يوم |
 | 15 | IndexNow (Bing وYandex وغيرهم) | **MISSING** | — | ملف مفتاح في `public/` + نبعت ping من `/api/revalidate` عند النشر | رسمي (للمحركات المشاركة) | P2 | ساعتين |
 | 16 | Bing Webmaster Tools + Search Console | **NOT VERIFIED** | فيه TXT لجوجل في الـ DNS. Bing مش واضح. | تسجّل في الاتنين وتبعت الـ sitemap. Bing فيه تقرير AI Performance للاستشهادات. | رسمي | P1 | 15 دقيقة (من عندك) |
-| 17 | Analytics من غير تكرار + قياس زيارات الذكاء الاصطناعي | **PARTIAL** | GTM (`layout.tsx:48`) + gtag مع بعض | نخلّي واحد بس. نعمل channel group في GA4 للمصادر chatgpt.com وperplexity.ai وgemini.google.com وcopilot.microsoft.com وclaude.ai. | توصية رسمية | P1 | ساعة |
+| 17 | كل التتبع من GTM + قياس زيارات الذكاء الاصطناعي | **PARTIAL** | حاوية GTM فيها Microsoft Clarity وAhrefs Analytics بس. GA4 (`G-148QLR48P0`) متحمّل لوحده من `layout.tsx:53`، فمفيش عدّ مزدوج. | ننقل GA4 جوه GTM (Google tag)، وبعدها نشيل `<GoogleAnalytics>` من الكود. نعمل channel group في GA4 للمصادر chatgpt.com وperplexity.ai وgemini.google.com وcopilot.microsoft.com وclaude.ai. | توصية رسمية | P1 | ساعة |
 | 18 | مراقبة الزواحف | **PARTIAL** | Cloudflare AI Crawl Control → Metrics متاح ببلاش | نتابعه شهرياً. مش محتاج كود. | — | P2 | — |
 | 19 | الصفحة الرئيسية كـ hub للموضوعات | **PARTIAL** | الـ dynamic zone فيها بلوكات إسلامية (daily tiles وأسماء الله وتطبيقات) | بلوكات جديدة: topic hubs، وشريط ثقة (المراجعين والسياسة)، وFAQ، وبانر دعم. والـ schema يبقى ItemList للـ hubs. | توصية رسمية | P1 | 1–2 يوم |
 | 20 | HSTS وheaders أمان | **MISSING** | `next.config.js:44`: مفيش HSTS ولا CSP | HSTS من Cloudflare (SSL/TLS → Edge Certificates) | توصية رسمية | P2 | 10 دقايق |
@@ -157,10 +157,21 @@
 
 ---
 
-## 8. قرارات محتاجة منك (مش بتوقف المرحلة 1 و2)
+## 8. القرارات (اتخدت في 30 نوفمبر 2026)
 
-1. **الاسم والدومين:** موقع صحة نفسية باسم "إسلام 24" هيلخبط فهم محركات الذكاء الاصطناعي للكيان. هتغيّر الاسم أو الدومين؟ (لو آه، نعمل 301 لكل الروابط.)
-2. **اللغة:** عربي بس، ولا عربي وإنجليزي؟
-3. **المراجعين الطبيين:** فيه أخصائيين أو أطباء نفسيين حقيقيين هيكتبوا أو يراجعوا بأسمائهم؟ ده أهم عامل ثقة.
-4. **المحتوى الإسلامي:** أسماء الله الحسنى والأذكار والتطبيقات: تفضل، ولا تتشال، ولا تتنقل لموقع تاني؟
-5. **Analytics:** GTM ولا GA4 مباشر؟ لو GTM جواه GA4، نشيل التاني.
+| القرار | الإجابة |
+|---|---|
+| الاسم والدومين | **موقعين منفصلين.** islam-24.com يفضل إسلامي. الصحة النفسية والإدمان والمهارات على دومين جديد (الاسم لسه بيتحدد). |
+| اللغة | عربي بس حالياً. مش محتاجين hreflang. |
+| المراجع الطبي | صاحب الموقع: صيدلي وكاتب محتوى طبي، وهيحط رابط صفحته على LinkedIn في `same_as`. |
+| المحتوى الإسلامي | يفضل على islam-24.com. |
+| Analytics | GTM لكل حاجة. |
+
+## 9. الموقع الجديد (الصحة النفسية)
+
+- **الكود:** repo جديد للفرونت ورepo جديد للباك، منسوخين من islam-24 بعد ما نشيل الأجزاء الإسلامية (أسماء الله، التطبيقات، الأذكار اليومية، وcontent types بتاعة `app-*` و`divine-name` والوظايف). كل إصلاحات المرحلة 1 بتتنقل معاهم.
+- **الاستضافة:** Strapi وPostgres وNext جداد على Railway. تكلفة الاستخدام هتزيد، فراجع Usage في Railway بعد أول أسبوع.
+- **ليه مش Strapi واحد للموقعين؟** كل موقع كيان مستقل بمؤسسة وكُتّاب وتصنيفات مختلفة. لو خلطناهم، الـ schema وllms.txt وصلاحيات المحررين هيتلخبطوا.
+- **المراحل 2–4** (الكُتّاب والمراجعين، والمقالة الطبية، وTopic hubs) تتبني على الموقع الجديد من الأول. islam-24 ياخد منها الحاجات العامة بس، زي صفحات الكُتّاب والـ Key takeaways.
+- **صفحة المراجع:** `/author/<slug>` بـ `Person` (jobTitle: صيدلي وكاتب محتوى طبي، hasCredential: بكالوريوس صيدلة، sameAs: LinkedIn). المقالات تربط بيها عن طريق `reviewedBy`.
+- **تنبيه:** لو الاسم فيه "24"، لازم الموقع يوضح إنه مش خدمة طوارئ أو دعم 24 ساعة، ويحط أرقام الخطوط الساخنة الرسمية.
