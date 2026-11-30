@@ -32,7 +32,8 @@ export function generateMetadata(): Metadata {
       images: [{ url: DEFAULT_OG_IMAGE.url, width: DEFAULT_OG_IMAGE.width, height: DEFAULT_OG_IMAGE.height }],
     },
     twitter: { card: "summary_large_image", images: [DEFAULT_OG_IMAGE.url] },
-    robots: { index: true, follow: true },
+    // No site-wide robots tag: "index, follow" is the default, and forcing it
+    // here also printed it on 404 pages next to Next's own "noindex".
   };
 }
 

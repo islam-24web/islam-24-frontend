@@ -410,9 +410,16 @@ export async function getAllSlugs(): Promise<{
         params: { "fields[0]": "slug" },
         revalidate: 3600,
       }),
-      strapiFetch<StrapiResponse<{ slug: string }[]>>({
+      strapiFetch<
+        StrapiResponse<{ slug: string; category?: { slug: string; parent?: { slug: string } | null } | null }[]>
+      >({
         path: "/articles",
-        params: { "fields[0]": "slug", "pagination[pageSize]": "1000" },
+        params: {
+          "fields[0]": "slug",
+          "pagination[pageSize]": "1000",
+          "populate[category][fields][0]": "slug",
+          "populate[category][populate][parent][fields][0]": "slug",
+        },
         revalidate: 3600,
       }),
       strapiFetch<StrapiResponse<{ slug: string }[]>>({
@@ -425,7 +432,15 @@ export async function getAllSlugs(): Promise<{
     return {
       pages: pagesRes.data.map((p) => p.slug),
       articles: articlesRes.data.map((a) => a.slug),
-      categories: categoriesRes.data.map((c) => c.slug),
+      // Only categories that actually hold articles (directly or through a
+      // child category): empty category pages are thin content.
+      categories: categoriesRes.data
+        .map((c) => c.slug)
+        .filter((slug) =>
+          articlesRes.data.some(
+            (a) => a.category?.slug === slug || a.category?.parent?.slug === slug,
+          ),
+        ),
     };
   } catch (error) {
     console.warn(

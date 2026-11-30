@@ -31,8 +31,17 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const category = await getCategoryBySlug(params.slug);
   if (!category) return { title: "Category Not Found" };
 
-  const { name, seo, description } = category;
+  const { name, seo, description, children } = category;
   const ogImage = seo?.og_image?.url;
+  // Empty categories stay reachable but out of the index until they get
+  // articles (they are also left out of the sitemap).
+  const { meta: countMeta } = await getArticles({
+    page: 1,
+    pageSize: 1,
+    categorySlug: params.slug,
+    includeChildCategories: (children?.length ?? 0) > 0,
+  });
+  const isEmpty = (countMeta.pagination?.total ?? 0) === 0;
   const page = Number(searchParams.page);
   const url = `${SITE_URL}/category/${params.slug}${page > 1 ? `?page=${page}` : ""}`;
   const baseTitle = seo?.meta_title || `مقالات ${name}`;
@@ -49,6 +58,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     title,
     description: metaDescription,
     alternates: { canonical: url },
+    robots: isEmpty ? { index: false, follow: true } : undefined,
     openGraph: {
       type: "website",
       title,

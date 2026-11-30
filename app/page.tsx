@@ -158,6 +158,13 @@ function SmallCard({ article }: { article: Article }) {
   );
 }
 
+// SidebarTabs is a client component: every prop is serialized into the
+// page's RSC payload. Passing whole articles shipped ~500 KB of full article
+// bodies on every home view. It only renders the link and the title.
+function toSidebarItem(a: Article): Article {
+  return { id: a.id, slug: a.slug, title: a.title } as Article;
+}
+
 export default async function HomePage() {
   const useCms = isCmsHomepage();
   const useAutoStrips = useCms && isAutoCategoryStrips();
@@ -302,7 +309,7 @@ export default async function HomePage() {
           <aside className="w-full lg:w-72 flex-shrink-0">
             <div className="lg:sticky lg:top-28 space-y-6">
               {/* Most Read + Popular — tabbed */}
-              <SidebarTabs mostRead={mostRead} popular={popular} />
+              <SidebarTabs mostRead={mostRead.map(toSidebarItem)} popular={popular.map(toSidebarItem)} />
               {/* Asma Allah sidebar — hidden when CMS supplied a divine-names-feature block */}
               {!cmsHasDivineNames && (
                 <div className="rounded-xl bg-[linear-gradient(135deg,#101b33_0%,#31200c_100%)] text-white p-5 shadow-sm">
