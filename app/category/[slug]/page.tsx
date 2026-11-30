@@ -6,6 +6,7 @@ import ArticleCard from "@/components/blog/ArticleCard";
 import Pagination from "@/components/ui/Pagination";
 import { DEFAULT_OG_IMAGE, getSiteUrl } from "@/lib/seo/site";
 import { JsonLd } from "@/lib/seo/schema/core";
+import { cmsSchemaNodes } from "@/lib/seo/schema/cms";
 import { buildBreadcrumb } from "@/lib/seo/schema/breadcrumb";
 import { buildItemList } from "@/lib/seo/schema/item-list";
 
@@ -93,7 +94,22 @@ export default async function CategoryPage({ params, searchParams }: Props) {
 
   return (
     <>
-      <JsonLd graph={[buildBreadcrumb(breadcrumbs), ...(articles.length > 0 ? [itemList] : [])]} />
+      <JsonLd
+        graph={[
+          {
+            "@type": "CollectionPage",
+            "@id": `${SITE_URL}/category/${params.slug}#webpage`,
+            url: `${SITE_URL}/category/${params.slug}`,
+            name: `مقالات ${name}`,
+            description: description || undefined,
+            inLanguage: "ar",
+            isPartOf: { "@id": `${SITE_URL}#website` },
+          },
+          buildBreadcrumb(breadcrumbs),
+          ...(articles.length > 0 ? [itemList] : []),
+          ...cmsSchemaNodes(category.seo?.structured_data),
+        ]}
+      />
 
       <div className="site-page py-16 sm:py-24">
         <div className="mx-auto max-w-7xl px-6">

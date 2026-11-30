@@ -1,6 +1,6 @@
 import type { Article, SourceCitation } from "@/types/strapi";
 import { getStrapiMediaUrl } from "@/lib/api";
-import { getSiteUrl } from "../site";
+import { DEFAULT_OG_IMAGE, getSiteUrl } from "../site";
 import { SCHEMA_IDS, type SchemaNode } from "./core";
 
 const HEADLINE_MAX = 110;
@@ -101,6 +101,16 @@ export function buildBlogPosting(
       img.caption = article.featured_image.alternativeText;
     }
     node.image = [img];
+  } else {
+    // Article rich results require an image; fall back to the site default.
+    node.image = [
+      {
+        "@type": "ImageObject",
+        url: DEFAULT_OG_IMAGE.url,
+        width: DEFAULT_OG_IMAGE.width,
+        height: DEFAULT_OG_IMAGE.height,
+      },
+    ];
   }
 
   const wordCount = estimateWordCount(article.content);

@@ -5,6 +5,7 @@ import type { Page } from "@/types/strapi";
 import BlockRenderer from "@/components/blocks/BlockRenderer";
 import { DEFAULT_OG_IMAGE, getSiteUrl } from "@/lib/seo/site";
 import { JsonLd } from "@/lib/seo/schema/core";
+import { cmsSchemaNodes } from "@/lib/seo/schema/cms";
 import { buildBreadcrumb } from "@/lib/seo/schema/breadcrumb";
 
 const SITE_URL = getSiteUrl();
@@ -70,10 +71,20 @@ export default async function DynamicPage({ params }: Props) {
     <>
       <JsonLd
         graph={[
+          {
+            "@type": params.slug === "about" ? "AboutPage" : params.slug === "contact" ? "ContactPage" : "WebPage",
+            "@id": `${SITE_URL}/${params.slug}#webpage`,
+            url: `${SITE_URL}/${params.slug}`,
+            name: page.title,
+            inLanguage: "ar",
+            isPartOf: { "@id": `${SITE_URL}#website` },
+            publisher: { "@id": `${SITE_URL}#organization` },
+          },
           buildBreadcrumb([
-            { name: "Home", url: SITE_URL },
+            { name: "الرئيسية", url: SITE_URL },
             { name: page.title, url: `${SITE_URL}/${params.slug}` },
           ]),
+          ...cmsSchemaNodes(page.seo?.structured_data),
         ]}
       />
       {page.content && page.content.length > 0 ? (

@@ -69,6 +69,8 @@ export async function getAllDivineNames(): Promise<DivineNameRef[]> {
         "fields[3]": "arabic",
         "fields[4]": "transliteration",
         "fields[5]": "slug",
+        "fields[6]": "publishedAt",
+        "fields[7]": "updatedAt",
         "sort[0]": "number:asc",
         "pagination[pageSize]": "100",
       },

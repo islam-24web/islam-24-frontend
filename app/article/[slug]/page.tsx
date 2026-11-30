@@ -5,6 +5,7 @@ import Link from "next/link";
 import { getArticleBySlug, getArticles, getRelatedArticles, getStrapiMediaUrl } from "@/lib/api";
 import { getSiteUrl, DEFAULT_OG_IMAGE } from "@/lib/seo/site";
 import { JsonLd, type SchemaNode } from "@/lib/seo/schema/core";
+import { cmsSchemaNodes } from "@/lib/seo/schema/cms";
 import { buildBlogPosting } from "@/lib/seo/schema/blog-posting";
 import { buildBreadcrumb } from "@/lib/seo/schema/breadcrumb";
 import { buildFAQPage } from "@/lib/seo/schema/faq-page";
@@ -131,6 +132,7 @@ export default async function ArticlePage({ params }: Props) {
     buildBreadcrumb(breadcrumbs),
   ];
   if (faqNode) graph.push(faqNode);
+  graph.push(...cmsSchemaNodes(article.seo?.structured_data));
 
   return (
     <>

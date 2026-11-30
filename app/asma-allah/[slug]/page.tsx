@@ -8,8 +8,10 @@ import {
 } from "@/lib/divine-names/api";
 import { DEFAULT_OG_IMAGE, getSiteUrl } from "@/lib/seo/site";
 import { JsonLd, type SchemaNode } from "@/lib/seo/schema/core";
+import { cmsSchemaNodes } from "@/lib/seo/schema/cms";
 import { buildBreadcrumb } from "@/lib/seo/schema/breadcrumb";
 import { buildDefinedTerm } from "@/lib/seo/schema/defined-term";
+import { buildArticleNode } from "@/lib/seo/schema/article";
 import { buildFAQPage } from "@/lib/seo/schema/faq-page";
 import QuickAnswer from "@/components/article/QuickAnswer";
 import FAQList from "@/components/article/FAQList";
@@ -77,9 +79,8 @@ export default async function DivineNamePage({ params }: Props) {
 
   const canonical = `${SITE_URL}/asma-allah/${params.slug}`;
   const breadcrumbs = [
-    { name: "Home", url: SITE_URL },
-    { name: "Faith & Knowledge", url: SITE_URL },
-    { name: "Asma Allah", url: `${SITE_URL}/asma-allah` },
+    { name: "الرئيسية", url: SITE_URL },
+    { name: "أسماء الله الحسنى", url: `${SITE_URL}/asma-allah` },
     { name: name.arabic, url: canonical },
   ];
 
@@ -90,8 +91,28 @@ export default async function DivineNamePage({ params }: Props) {
   const termNode = buildDefinedTerm(name);
   if (faqPageId) termNode.mainEntity = { "@id": faqPageId };
 
-  const graph: SchemaNode[] = [termNode, buildBreadcrumb(breadcrumbs)];
+  const articleNode = buildArticleNode({
+    url: canonical,
+    headline: `اسم الله ${name.arabic} — المعنى والشرح من الكتاب والسنة`,
+    description: name.quickAnswer?.trim() || name.seo?.meta_description,
+    datePublished: name.publishedAt,
+    dateModified: name.lastReviewedAt || name.updatedAt,
+    section: "أسماء الله الحسنى",
+    image: name.featuredImage?.url
+      ? {
+          url: name.featuredImage.url.startsWith("http")
+            ? name.featuredImage.url
+            : `${SITE_URL}${name.featuredImage.url}`,
+          width: name.featuredImage.width,
+          height: name.featuredImage.height,
+        }
+      : null,
+    aboutId: `${canonical}#term`,
+    faqPageId,
+  });
+  const graph: SchemaNode[] = [articleNode, termNode, buildBreadcrumb(breadcrumbs)];
   if (faqNode) graph.push(faqNode);
+  graph.push(...cmsSchemaNodes(name.seo?.structured_data));
 
   const pairGroups = [
     { label: "الرحمة المقترنة", names: name.mercyPair || [] },

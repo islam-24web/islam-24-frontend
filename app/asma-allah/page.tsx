@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getAllDivineNames } from "@/lib/divine-names/api";
 import { DEFAULT_OG_IMAGE, getSiteUrl } from "@/lib/seo/site";
 import { JsonLd } from "@/lib/seo/schema/core";
+import { buildArticleNode } from "@/lib/seo/schema/article";
 import { buildBreadcrumb } from "@/lib/seo/schema/breadcrumb";
 import { buildItemList } from "@/lib/seo/schema/item-list";
 
@@ -31,9 +32,8 @@ export default async function AsmaAllahIndex() {
   const sorted = [...names].sort((a, b) => a.number - b.number);
 
   const breadcrumbs = [
-    { name: "Home", url: SITE_URL },
-    { name: "Faith & Knowledge", url: SITE_URL },
-    { name: "Asma Allah", url: PAGE_URL },
+    { name: "الرئيسية", url: SITE_URL },
+    { name: "أسماء الله الحسنى", url: PAGE_URL },
   ];
 
   const itemList = buildItemList(
@@ -45,7 +45,25 @@ export default async function AsmaAllahIndex() {
 
   return (
     <>
-      <JsonLd graph={[buildBreadcrumb(breadcrumbs), itemList]} />
+      <JsonLd
+        graph={[
+          buildArticleNode({
+            url: PAGE_URL,
+            headline: "أسماء الله الحسنى — التسعة والتسعون اسمًا بالشرح والمعاني",
+            description:
+              "أسماء الله الحسنى التسعة والتسعون كاملة: النطق والجذر والمعنى، وورودها في القرآن والسنة، بمصادر من الكتاب والسنة.",
+            datePublished: sorted[0]?.publishedAt,
+            dateModified: sorted.reduce<string | undefined>(
+              (latest, n) => (n.updatedAt && (!latest || n.updatedAt > latest) ? n.updatedAt : latest),
+              undefined,
+            ),
+            section: "أسماء الله الحسنى",
+            aboutId: `${PAGE_URL}#set`,
+          }),
+          buildBreadcrumb(breadcrumbs),
+          itemList,
+        ]}
+      />
 
       <section className="mx-auto max-w-6xl px-6 py-12 sm:py-16" dir="rtl">
         <header className="mb-10 text-center">
