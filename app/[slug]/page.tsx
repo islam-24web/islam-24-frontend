@@ -11,7 +11,7 @@ import { buildBreadcrumb } from "@/lib/seo/schema/breadcrumb";
 const SITE_URL = getSiteUrl();
 
 interface Props {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
 export async function generateStaticParams() {
@@ -39,7 +39,8 @@ function deriveDescription(page: Page): string | undefined {
   return text.length > 155 ? `${text.slice(0, 152).replace(/\s+\S*$/, "")}…` : text;
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const page = await getPageBySlug(params.slug);
   if (!page) return { title: "Page Not Found" };
 
@@ -63,7 +64,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function DynamicPage({ params }: Props) {
+export default async function DynamicPage(props: Props) {
+  const params = await props.params;
   const page = await getPageBySlug(params.slug);
   if (!page) notFound();
 

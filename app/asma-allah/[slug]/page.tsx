@@ -23,7 +23,7 @@ import { sanitizeArticleBody } from "@/lib/article/sanitize";
 const SITE_URL = getSiteUrl();
 
 interface Props {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
 export async function generateStaticParams() {
@@ -42,7 +42,8 @@ function clampDescription(text: string, max = 158): string {
   return `${text.slice(0, max - 1).replace(/\s+\S*$/, "")}…`;
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const name = await getDivineNameBySlug(params.slug);
   if (!name) return { title: "غير موجود" };
   const title = `${name.arabic} — الاسم ${name.number} من أسماء الله الحسنى`;
@@ -67,7 +68,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function DivineNamePage({ params }: Props) {
+export default async function DivineNamePage(props: Props) {
+  const params = await props.params;
   const name = await getDivineNameBySlug(params.slug);
   if (!name) notFound();
 

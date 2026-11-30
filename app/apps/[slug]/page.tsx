@@ -12,11 +12,10 @@ const APPS: Record<string, { title: string; description: string }> = {
   },
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: { slug: string }
+export async function generateMetadata(props: {
+  params: Promise<{ slug: string }>
 }) {
+  const params = await props.params
   const app = APPS[params.slug]
   if (!app) return {}
   const url = `${getSiteUrl()}/apps/${params.slug}`
@@ -34,11 +33,10 @@ export async function generateMetadata({
   }
 }
 
-export default function AppPage({
-  params,
-}: {
-  params: { slug: string }
+export default async function AppPage(props: {
+  params: Promise<{ slug: string }>
 }) {
+  const params = await props.params
   if (!APPS[params.slug]) notFound()
 
   return (

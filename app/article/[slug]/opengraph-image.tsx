@@ -81,10 +81,11 @@ async function loadArabicFonts() {
 }
 
 interface Props {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
-export default async function Image({ params }: Props) {
+export default async function Image(props: Props) {
+  const params = await props.params;
   const [article, fonts] = await Promise.all([
     getArticleBySlug(params.slug),
     loadArabicFonts(),

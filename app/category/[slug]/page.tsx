@@ -14,8 +14,8 @@ const SITE_URL = getSiteUrl();
 const DEFAULT_OG = { url: DEFAULT_OG_IMAGE.url, width: DEFAULT_OG_IMAGE.width, height: DEFAULT_OG_IMAGE.height };
 
 interface Props {
-  params: { slug: string };
-  searchParams: { page?: string };
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ page?: string }>;
 }
 
 export async function generateStaticParams() {
@@ -27,7 +27,8 @@ export async function generateStaticParams() {
   }
 }
 
-export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const [params, searchParams] = await Promise.all([props.params, props.searchParams]);
   const category = await getCategoryBySlug(params.slug);
   if (!category) return { title: "Category Not Found" };
 
@@ -69,7 +70,8 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   };
 }
 
-export default async function CategoryPage({ params, searchParams }: Props) {
+export default async function CategoryPage(props: Props) {
+  const [params, searchParams] = await Promise.all([props.params, props.searchParams]);
   const category = await getCategoryBySlug(params.slug);
   if (!category) notFound();
 

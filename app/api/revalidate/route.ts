@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
   // Verify secret
   const secret = request.headers.get("x-revalidation-secret");
 
-  if (REVALIDATION_SECRET && secret !== REVALIDATION_SECRET) {
+  if (!REVALIDATION_SECRET || secret !== REVALIDATION_SECRET) {
     return NextResponse.json({ error: "Invalid secret" }, { status: 401 });
   }
 

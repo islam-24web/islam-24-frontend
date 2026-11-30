@@ -12,10 +12,11 @@ const SITE_URL = getSiteUrl();
 const DEFAULT_OG = { url: DEFAULT_OG_IMAGE.url, width: DEFAULT_OG_IMAGE.width, height: DEFAULT_OG_IMAGE.height };
 
 interface Props {
-  searchParams: { page?: string; category?: string };
+  searchParams: Promise<{ page?: string; category?: string }>;
 }
 
-export function generateMetadata({ searchParams }: Props): Metadata {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const searchParams = await props.searchParams;
   const category = searchParams.category;
   // A filtered listing duplicates the category page, so it points there.
   // Plain pagination (page > 1) keeps its own canonical so it stays indexable.
@@ -36,7 +37,8 @@ export function generateMetadata({ searchParams }: Props): Metadata {
   };
 }
 
-export default async function BlogPage({ searchParams }: Props) {
+export default async function BlogPage(props: Props) {
+  const searchParams = await props.searchParams;
   if (searchParams.page === "1") {
     permanentRedirect(searchParams.category ? `/blog?category=${encodeURIComponent(searchParams.category)}` : "/blog");
   }

@@ -20,7 +20,7 @@ import { worldForCategory, worldLabel, worldHref } from "@/lib/editorial/worlds"
 const SITE_URL = getSiteUrl();
 
 interface Props {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
 // Placeholders that leak from preview/template content and should never render.
@@ -37,7 +37,8 @@ export async function generateStaticParams() {
   }
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   if (RESERVED_SLUGS.has(params.slug)) {
     return { title: "Not found", robots: { index: false, follow: false } };
   }
@@ -72,7 +73,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function ArticlePage({ params }: Props) {
+export default async function ArticlePage(props: Props) {
+  const params = await props.params;
   if (RESERVED_SLUGS.has(params.slug)) notFound();
   const article = await getArticleBySlug(params.slug);
   if (!article) notFound();

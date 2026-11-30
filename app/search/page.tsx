@@ -9,17 +9,18 @@ import Pagination from "@/components/ui/Pagination";
 const SITE_URL = getSiteUrl();
 
 interface Props {
-  searchParams: {
+  searchParams: Promise<{
     q?: string;
     page?: string;
-  };
+  }>;
 }
 
 function normalizeQuery(value: string | undefined): string {
   return (value ?? "").trim().slice(0, 120);
 }
 
-export function generateMetadata({ searchParams }: Props): Metadata {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const searchParams = await props.searchParams;
   const query = normalizeQuery(searchParams.q);
   const title = query ? `Search results for "${query}"` : "Search";
   return {
@@ -36,7 +37,8 @@ export function generateMetadata({ searchParams }: Props): Metadata {
   };
 }
 
-export default async function SearchPage({ searchParams }: Props) {
+export default async function SearchPage(props: Props) {
+  const searchParams = await props.searchParams;
   const query = normalizeQuery(searchParams.q);
   const page = Math.max(1, Number(searchParams.page) || 1);
   const pageSize = 12;
