@@ -1,0 +1,111 @@
+# DevSecOps (lightweight) — managed copy, do not edit here.
+# Source: ops repo, ops/devsecops/kit. Update with: python3 ops/devsecops/install.py <repo>
+#
+# Fast lane  (every push, in parallel with CI): new secrets (gitleaks) and new
+#            high-severity code issues (semgrep, diff-aware). Blocks the commit
+#            check -> Railway "Wait for CI" does not deploy it.
+# Deep lane  (weekly, private repos only; public repos are scanned centrally
+#            from the private ops repo so findings are never published):
+#            full git history + full code scan; one issue, only if needed.
+name: devsecops
+
+on:
+  push:
+    branches: ["**"]
+    paths-ignore: ["**/*.md", "docs/**", "reports/**"]
+  schedule:
+    - cron: "41 2 * * 0" # Sunday 05:41 Riyadh
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: devsecops-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+env:
+  GITLEAKS_VERSION: "8.30.1"
+  SEMGREP_VERSION: "1.189.0"
+  SEMGREP_RULES: "p/default"
+
+jobs:
+  secrets:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { fetch-depth: 0 }
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.devsecops/bin/gitleaks
+          key: gitleaks-${{ env.GITLEAKS_VERSION }}-${{ runner.os }}
+      - run: bash scripts/devsecops/install-tools.sh gitleaks
+      - name: Scan new commits for secrets
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          base=$(bash scripts/devsecops/base-commit.sh)
+          range="${base:+$base..}HEAD"
+          echo "range: $range"
+          gitleaks git . --log-opts="$range" --redact --no-banner \
+            --report-format json --report-path gitleaks.json --exit-code 0
+      - name: Triage
+        run: python3 scripts/devsecops/triage.py --tool gitleaks --report gitleaks.json --mode fast --fail-on HIGH ${{ github.event.repository.private && ' ' || '--public' }}
+
+  sast:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { fetch-depth: 0 }
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.devsecops/venv
+          key: semgrep-${{ env.SEMGREP_VERSION }}-${{ runner.os }}-${{ runner.arch }}
+      - run: bash scripts/devsecops/install-tools.sh semgrep
+      - name: Scan changed code (new findings only)
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          base=$(bash scripts/devsecops/base-commit.sh)
+          if [ -n "$base" ] && [ -z "$(git diff --name-only "$base" HEAD)" ]; then
+            echo "no changed files"; echo '{"results":[]}' > semgrep.json; exit 0
+          fi
+          semgrep scan --config "$SEMGREP_RULES" --metrics=off --severity ERROR \
+            ${base:+--baseline-commit "$base"} --json --output semgrep.json --quiet || true
+      - name: Triage
+        run: python3 scripts/devsecops/triage.py --tool semgrep --report semgrep.json --mode fast --fail-on HIGH ${{ github.event.repository.private && ' ' || '--public' }}
+
+  deep:
+    # Weekly / manual, private repos only. Never blocks; one issue only if needed.
+    if: github.event_name != 'push' && github.event.repository.private
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { fetch-depth: 0 }
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.devsecops/bin/gitleaks
+            ~/.devsecops/venv
+          key: deep-${{ env.GITLEAKS_VERSION }}-${{ env.SEMGREP_VERSION }}-${{ runner.os }}-${{ runner.arch }}
+      - run: bash scripts/devsecops/install-tools.sh gitleaks && bash scripts/devsecops/install-tools.sh semgrep
+      - name: Full history secrets + full code scan
+        run: |
+          gitleaks git . --redact --no-banner --report-format json --report-path gitleaks.json --exit-code 0
+          semgrep scan --config "$SEMGREP_RULES" --metrics=off --json --output semgrep.json --quiet || true
+          : > report.md
+          python3 scripts/devsecops/triage.py --tool gitleaks --report gitleaks.json --mode deep --report-on HIGH --title "Secrets in git history" --out report.md
+          python3 scripts/devsecops/triage.py --tool semgrep --report semgrep.json --mode deep --report-on HIGH --title "Code (semgrep)" --out report.md
+      - name: Issue (only when there is a finding)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: bash scripts/devsecops/report-issue.sh "DevSecOps weekly findings" report.md
