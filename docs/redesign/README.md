@@ -34,7 +34,7 @@ node qa/mock-strapi/server.mjs
 ```
 
 ```bash
-STRAPI_INTERNAL_URL=http://127.0.0.1:1338 NEXT_PUBLIC_STRAPI_URL=http://127.0.0.1:1338 STRAPI_API_TOKEN= STRAPI_PREVIEW_TOKEN=qa-preview-token PREVIEW_SECRET=qa-preview-secret NEXT_PUBLIC_QA_FIXTURES=1 NEXT_PUBLIC_SITE_URL=http://localhost:3024 QURAN_HUB=on CMS_TIMEOUT_MS=3000 npx next dev -p 3024
+STRAPI_INTERNAL_URL=http://127.0.0.1:1338 NEXT_PUBLIC_STRAPI_URL=http://127.0.0.1:1338 STRAPI_API_TOKEN= STRAPI_PREVIEW_TOKEN=<local-preview-token> PREVIEW_SECRET=<local-preview-secret> NEXT_PUBLIC_QA_FIXTURES=1 NEXT_PUBLIC_SITE_URL=http://localhost:3024 QURAN_HUB=on CMS_TIMEOUT_MS=3000 npx next dev -p 3024
 ```
 
 Open http://localhost:3024. A striped banner marks the QA build; analytics are off
@@ -42,7 +42,7 @@ and every page is `noindex` while `NEXT_PUBLIC_QA_FIXTURES=1`.
 
 Mock controls (POST): `/__set?name=populated|empty|one|many`, `/__mode?state=ok|down|slow|error`,
 `/__reset`; GET `/__stats` for request counts. Owner preview of drafts:
-`/api/preview?secret=qa-preview-secret&type=journey&slug=qa-journey-draft`.
+`/api/preview?secret=<local-preview-secret>&type=journey&slug=qa-journey-draft`.
 
 The `.claude/launch.json` at the workspace root also has `i24-qa-mock`,
 `i24-reading-dev` and `i24-reading-prod` entries (a backup of the original file is
