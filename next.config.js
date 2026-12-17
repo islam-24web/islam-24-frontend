@@ -103,6 +103,11 @@ const nextConfig = {
         permanent: true,
       },
       {
+        source: "/apps/sabab",
+        destination: "/apps/sabab/index.html",
+        permanent: false,
+      },
+      {
         source: "/home",
         destination: "/",
         permanent: true,

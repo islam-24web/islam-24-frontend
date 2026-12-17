@@ -37,6 +37,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...(audio.length ? [{ url: `${SITE_URL}/audio`, lastModified: latest(audio.map((m) => m.updatedAt)) }] : []),
     ...(journeys.length ? [{ url: `${SITE_URL}/journeys`, lastModified: latest(journeys.map((j) => j.updatedAt)) }] : []),
     ...(presence.sources ? [{ url: `${SITE_URL}/sources` }] : []),
+    ...["sibaq", "sibaq-al-firdaws", "saghir-scientist", "sabab"].map((slug) => ({ url: `${SITE_URL}/apps/${slug}`, lastModified: latestArticle })),
   ];
 
   const entries = (prefix: string, list: { slug: string; updatedAt: string | null }[]) =>

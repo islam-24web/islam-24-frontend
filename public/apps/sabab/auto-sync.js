@@ -12,7 +12,7 @@ const firebaseConfig = {
 };
 
 const DB_NAME = "onepathFocusLock";
-const STORES = ["missions", "ideas", "dailyLogs", "dailyPlans", "focusSessions", "settings", "missionTemplates"];
+const STORES = ["missions", "ideas", "dailyLogs", "focusSessions", "settings"];
 const COLLECTION = "sabab_sync";
 const LAST_HASH_KEY = "sabab:auto-sync:last-hash";
 const LAST_PUSH_KEY = "sabab:auto-sync:last-push-at";
@@ -84,7 +84,7 @@ function putAll(db, storeName, rows) {
 async function exportSababData() {
   const db = await openDatabase();
   try {
-    const [missions, ideas, dailyLogs, dailyPlans, focusSessions, settings, missionTemplates] = await Promise.all(
+    const [missions, ideas, dailyLogs, focusSessions, settings] = await Promise.all(
       STORES.map((storeName) => readStore(db, storeName))
     );
 
@@ -92,10 +92,8 @@ async function exportSababData() {
       missions,
       ideas,
       dailyLogs,
-      dailyPlans,
       focusSessions,
       settings,
-      missionTemplates,
     });
   } finally {
     db.close();
@@ -111,9 +109,7 @@ function localRecordCount(data) {
     (data.missions || []).length +
     (data.ideas || []).length +
     (data.dailyLogs || []).length +
-    (data.dailyPlans || []).length +
-    (data.focusSessions || []).length +
-    (data.missionTemplates || []).length
+    (data.focusSessions || []).length
   );
 }
 
@@ -160,10 +156,8 @@ async function replaceLocalData(data) {
       putAll(db, "missions", data.missions || []),
       putAll(db, "ideas", data.ideas || []),
       putAll(db, "dailyLogs", data.dailyLogs || []),
-      putAll(db, "dailyPlans", data.dailyPlans || []),
       putAll(db, "focusSessions", data.focusSessions || []),
       putAll(db, "settings", data.settings || []),
-      putAll(db, "missionTemplates", data.missionTemplates || []),
     ]);
   } finally {
     db.close();

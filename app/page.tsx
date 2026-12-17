@@ -15,6 +15,12 @@ export const revalidate = 300;
 /** Structural purpose line (owner can replace it with reading-home.intro). */
 const PURPOSE = "صفحات لمعرفة الله بأسمائه الحسنى، وبالمقاطع القرآنية التي يُذكر فيها، بالقراءة والاستماع والمشاهدة.";
 
+const FEATURED_APPS = [
+  { slug: "sibaq", title: "سباق الفردوس الأعلى", description: "تتبع عباداتك اليومية وأعمال القلوب والأذكار ومدارج السالكين", icon: "🕌" },
+  { slug: "saghir-scientist", title: "العالِم الصغير", description: "أنشطة تعليمية تفاعلية للأطفال في الرياضيات والعربية والإنجليزية والعلوم", icon: "🔬" },
+  { slug: "sabab", title: "فَأَتْبَعَ سَبَبًا || Follow The Way", description: "مخطط عملي للمهام والأفكار يساعدك على اختيار مسار واحد وإغلاق الحلقات المفتوحة", icon: "◎" },
+];
+
 export async function generateMetadata(): Promise<Metadata> {
   const home = await getReadingHome().catch(() => null);
   return pageMeta({ path: "/", title: home?.seo?.title ?? "إسلام 24", description: home?.seo?.description ?? home?.intro ?? PURPOSE });
@@ -59,6 +65,18 @@ export default async function Home() {
               <button type="submit" className="r-button">ابحث</button>
             </div>
           </form>
+        </section>
+
+        <section className="r-frame" aria-labelledby="extras-h">
+          <h2 id="extras-h" className="r-eyebrow">مواد إثرائية</h2>
+          <ul>
+            {FEATURED_APPS.map((app) => (
+              <li key={app.slug}>
+                <Link href={`/apps/${app.slug}`}>{app.title}</Link>
+                <p className="r-citation">{app.description}</p>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <ResumeLine />
