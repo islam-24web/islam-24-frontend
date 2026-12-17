@@ -9,7 +9,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/api/", "/admin/", "/monitoring"],
+        disallow: ["/api/", "/admin/", "/monitoring", "/saved"],
       },
       {
         userAgent: [
@@ -25,7 +25,7 @@ export default function robots(): MetadataRoute.Robots {
           "Google-Extended",
         ],
         allow: ["/", "/llms.txt", "/llms-full.txt", "/sitemap.xml"],
-        disallow: ["/api/", "/admin/", "/monitoring"],
+        disallow: ["/api/", "/admin/", "/monitoring", "/saved"],
       },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,

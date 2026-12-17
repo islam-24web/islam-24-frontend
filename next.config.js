@@ -1,3 +1,19 @@
+const MEDIA_HOSTS = ["https://res.cloudinary.com", process.env.NEXT_PUBLIC_STRAPI_URL || ""].filter(Boolean).join(" ");
+const CSP_REPORT_ONLY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: https:",
+  `media-src 'self' ${MEDIA_HOSTS}`,
+  "font-src 'self'",
+  "frame-src https://www.youtube-nocookie.com",
+  "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
@@ -56,6 +72,9 @@ const nextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+          // Report-Only first: observe violations in the browser console
+          // before enforcing. No external report endpoint is configured.
+          { key: "Content-Security-Policy-Report-Only", value: CSP_REPORT_ONLY },
         ],
       },
       {
@@ -90,11 +109,12 @@ const nextConfig = {
       },
       // Human-friendly topical aliases requested for LLM/AEO discovery.
       // They point at the canonical routes to avoid duplicate indexed pages.
-      {
-        source: "/quran",
-        destination: "/category/quran-tafsir",
-        permanent: true,
-      },
+      // /quran stays a redirect until the owner turns the Qur'an hub on
+      // (QURAN_HUB=on at build time). Passage pages /quran/:ref are not
+      // affected either way.
+      ...(process.env.QURAN_HUB === "on"
+        ? []
+        : [{ source: "/quran", destination: "/category/quran-tafsir", permanent: true }]),
       {
         source: "/hadith",
         destination: "/category/hadith",

@@ -9,7 +9,7 @@ export function buildWebsite(): SchemaNode {
     name: SITE_NAME_AR,
     alternateName: SITE_NAME_EN,
     url: siteUrl,
-    inLanguage: ["ar", "en"],
+    inLanguage: "ar",
     publisher: { "@id": SCHEMA_IDS.organization },
     potentialAction: {
       "@type": "SearchAction",

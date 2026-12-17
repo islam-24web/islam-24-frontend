@@ -3,7 +3,7 @@ import Link from "next/link";
 import { permanentRedirect } from "next/navigation";
 import { getArticles, getCategories } from "@/lib/api";
 import { DEFAULT_OG_IMAGE, getSiteUrl } from "@/lib/seo/site";
-import { JsonLd } from "@/lib/seo/schema/core";
+import { PageJsonLd } from "@/lib/seo/schema/page-graph";
 import { buildItemList } from "@/lib/seo/schema/item-list";
 import ArticleCard from "@/components/blog/ArticleCard";
 import Pagination from "@/components/ui/Pagination";
@@ -62,7 +62,7 @@ export default async function BlogPage(props: Props) {
 
   return (
     <>
-      {articles.length > 0 && <JsonLd graph={[itemList]} />}
+      {articles.length > 0 && <PageJsonLd graph={[itemList]} />}
       <div className="site-page py-16 sm:py-24">
         <div className="mx-auto max-w-7xl px-6">
         <div className="mx-auto max-w-2xl text-center mb-12">

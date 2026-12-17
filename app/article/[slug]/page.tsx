@@ -4,7 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { getArticleBySlug, getArticles, getRelatedArticles, getStrapiMediaUrl } from "@/lib/api";
 import { getSiteUrl, DEFAULT_OG_IMAGE } from "@/lib/seo/site";
-import { JsonLd, type SchemaNode } from "@/lib/seo/schema/core";
+import { type SchemaNode } from "@/lib/seo/schema/core";
+import { PageJsonLd } from "@/lib/seo/schema/page-graph";
 import { cmsSchemaNodes } from "@/lib/seo/schema/cms";
 import { buildBlogPosting } from "@/lib/seo/schema/blog-posting";
 import { buildBreadcrumb } from "@/lib/seo/schema/breadcrumb";
@@ -138,7 +139,7 @@ export default async function ArticlePage(props: Props) {
 
   return (
     <>
-      <JsonLd graph={graph} />
+      <PageJsonLd graph={graph} />
 
       <div className="article-reading-shell">
       <article>

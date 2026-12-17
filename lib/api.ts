@@ -408,7 +408,7 @@ export interface SitemapSlugs {
   categoryDates: Record<string, string>;
 }
 
-export async function getAllSlugs(): Promise<SitemapSlugs> {
+export async function getAllSlugs(opts: { strict?: boolean } = {}): Promise<SitemapSlugs> {
   try {
     const [pagesRes, articlesRes, categoriesRes] = await Promise.all([
       strapiFetch<StrapiResponse<{ slug: string; updatedAt: string }[]>>({
@@ -467,6 +467,8 @@ export async function getAllSlugs(): Promise<SitemapSlugs> {
       categoryDates,
     };
   } catch (error) {
+    // Strict callers (the sitemap) rethrow so ISR keeps the last good output.
+    if (opts.strict) throw error;
     console.warn(
       `[Strapi] Failed to fetch slugs for sitemap — returning empty. ` +
       `Error: ${error instanceof Error ? error.message : error}`

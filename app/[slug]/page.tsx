@@ -4,7 +4,7 @@ import { getPageBySlug, getPages, getStrapiMediaUrl } from "@/lib/api";
 import type { Page } from "@/types/strapi";
 import BlockRenderer from "@/components/blocks/BlockRenderer";
 import { DEFAULT_OG_IMAGE, getSiteUrl } from "@/lib/seo/site";
-import { JsonLd } from "@/lib/seo/schema/core";
+import { PageJsonLd } from "@/lib/seo/schema/page-graph";
 import { cmsSchemaNodes } from "@/lib/seo/schema/cms";
 import { buildBreadcrumb } from "@/lib/seo/schema/breadcrumb";
 
@@ -71,7 +71,7 @@ export default async function DynamicPage(props: Props) {
 
   return (
     <>
-      <JsonLd
+      <PageJsonLd
         graph={[
           {
             "@type": params.slug === "about" ? "AboutPage" : params.slug === "contact" ? "ContactPage" : "WebPage",

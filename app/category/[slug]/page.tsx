@@ -5,7 +5,7 @@ import { getCategoryBySlug, getCategories, getArticles, getStrapiMediaUrl } from
 import ArticleCard from "@/components/blog/ArticleCard";
 import Pagination from "@/components/ui/Pagination";
 import { DEFAULT_OG_IMAGE, getSiteUrl } from "@/lib/seo/site";
-import { JsonLd } from "@/lib/seo/schema/core";
+import { PageJsonLd } from "@/lib/seo/schema/page-graph";
 import { cmsSchemaNodes } from "@/lib/seo/schema/cms";
 import { buildBreadcrumb } from "@/lib/seo/schema/breadcrumb";
 import { buildItemList } from "@/lib/seo/schema/item-list";
@@ -106,7 +106,7 @@ export default async function CategoryPage(props: Props) {
 
   return (
     <>
-      <JsonLd
+      <PageJsonLd
         graph={[
           {
             "@type": "CollectionPage",
