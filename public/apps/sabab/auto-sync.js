@@ -2,8 +2,10 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebas
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, serverTimestamp, setDoc } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
 
+const apiKey = await fetch("/api/firebase-web-key").then((r) => r.json()).then((j) => j.apiKey).catch(() => "");
+
 const firebaseConfig = {
-  apiKey: "REMOVED_API_KEY",
+  apiKey,
   authDomain: "firdaws-c4a70.firebaseapp.com",
   projectId: "firdaws-c4a70",
   storageBucket: "firdaws-c4a70.firebasestorage.app",
