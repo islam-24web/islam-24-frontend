@@ -1,3 +1,19 @@
+const MEDIA_HOSTS = ["https://res.cloudinary.com", process.env.NEXT_PUBLIC_STRAPI_URL || ""].filter(Boolean).join(" ");
+const CSP_REPORT_ONLY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: https:",
+  `media-src 'self' ${MEDIA_HOSTS}`,
+  "font-src 'self'",
+  "frame-src https://www.youtube-nocookie.com",
+  "connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
@@ -25,13 +41,18 @@ const nextConfig = {
         pathname: "/**",
       },
     ],
-    formats: ["image/avif", "image/webp"],
+    // No server-side image processing (see lib/image-loader.ts).
+    loader: "custom",
+    loaderFile: "./lib/image-loader.ts",
     deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048],
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
   },
 
   // Enable React strict mode
   reactStrictMode: true,
+
+  // Don't advertise the framework in every response.
+  poweredByHeader: false,
 
   // Logging for ISR revalidation during development
   logging: {
@@ -48,8 +69,12 @@ const nextConfig = {
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
-          { key: "X-XSS-Protection", value: "1; mode=block" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+          // Report-Only first: observe violations in the browser console
+          // before enforcing. No external report endpoint is configured.
+          { key: "Content-Security-Policy-Report-Only", value: CSP_REPORT_ONLY },
         ],
       },
       {
@@ -73,6 +98,11 @@ const nextConfig = {
   async redirects() {
     return [
       {
+        source: "/apps/sibaq-al-firdaws",
+        destination: "/apps/sibaq",
+        permanent: true,
+      },
+      {
         source: "/apps/sabab",
         destination: "/apps/sabab/index.html",
         permanent: false,
@@ -84,11 +114,12 @@ const nextConfig = {
       },
       // Human-friendly topical aliases requested for LLM/AEO discovery.
       // They point at the canonical routes to avoid duplicate indexed pages.
-      {
-        source: "/quran",
-        destination: "/category/quran-tafsir",
-        permanent: true,
-      },
+      // /quran stays a redirect until the owner turns the Qur'an hub on
+      // (QURAN_HUB=on at build time). Passage pages /quran/:ref are not
+      // affected either way.
+      ...(process.env.QURAN_HUB === "on"
+        ? []
+        : [{ source: "/quran", destination: "/category/quran-tafsir", permanent: true }]),
       {
         source: "/hadith",
         destination: "/category/hadith",
@@ -119,57 +150,28 @@ const nextConfig = {
         destination: "/category/:slug",
         permanent: true,
       },
-      // /blog?page=1 is identical to /blog — collapse it to one canonical URL.
+      // Category slugs that were linked from the old hardcoded header but
+      // never existed in Strapi (Ahrefs 404s). Point them at the real ones.
+      { source: "/category/category", destination: "/category/adhkar", permanent: true },
+      { source: "/category/addiction", destination: "/category/addiction-treatment", permanent: true },
       {
-        source: "/blog",
-        has: [{ type: "query", key: "page", value: "1" }],
-        destination: "/blog",
+        source: "/category/masturbation-addiction",
+        destination: "/category/masturbation-addiction-treatment",
         permanent: true,
       },
+      { source: "/category/drug-addiction", destination: "/category/addiction-treatment", permanent: true },
+      { source: "/category/phone-addiction", destination: "/category/addiction-treatment", permanent: true },
+      // Articles linked from CMS content that haven't been written yet.
+      // Temporary (307) so search engines don't treat them as moved for good.
+      // These redirects win over real pages: remove the matching line here
+      // when an article with that slug is published.
+      { source: "/article/nofap-islam", destination: "/category/porn-addiction", permanent: false },
+      { source: "/article/porn-addiction-causes", destination: "/category/porn-addiction", permanent: false },
+      { source: "/article/relapse-recovery", destination: "/category/porn-addiction", permanent: false },
+      // /blog?page=1 → /blog is handled inside app/blog/page.tsx: a rule here
+      // looped onto itself because Next keeps the query string on redirects.
     ];
   },
 };
 
 module.exports = nextConfig;
-
-
-// Injected content via Sentry wizard below
-
-const { withSentryConfig } = require("@sentry/nextjs");
-
-module.exports = withSentryConfig(module.exports, {
-  // For all available options, see:
-  // https://www.npmjs.com/package/@sentry/webpack-plugin#options
-
-  org: "islam-24",
-  project: "javascript-nextjs",
-
-  // Only print logs for uploading source maps in CI
-  silent: !process.env.CI,
-
-  // For all available options, see:
-  // https://docs.sentry.io/platforms/javascript/guides/nextjs/manual-setup/
-
-  // Upload a larger set of source maps for prettier stack traces (increases build time)
-  widenClientFileUpload: true,
-
-  // Route browser requests to Sentry through a Next.js rewrite to circumvent ad-blockers.
-  // This can increase your server load as well as your hosting bill.
-  // Note: Check that the configured route will not match with your Next.js middleware, otherwise reporting of client-
-  // side errors will fail.
-  tunnelRoute: "/monitoring",
-
-  webpack: {
-    // Enables automatic instrumentation of Vercel Cron Monitors. (Does not yet work with App Router route handlers.)
-    // See the following for more information:
-    // https://docs.sentry.io/product/crons/
-    // https://vercel.com/docs/cron-jobs
-    automaticVercelMonitors: true,
-
-    // Tree-shaking options for reducing bundle size
-    treeshake: {
-      // Automatically tree-shake Sentry logger statements to reduce bundle size
-      removeDebugLogging: true,
-    },
-  },
-});

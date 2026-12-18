@@ -45,6 +45,9 @@ const STATIC_APP_CARDS: AppCard[] = [
 ];
 
 function normalizeHref(href: string): string {
+  if (/^(?:https?:\/\/islam-24\.com)?\/apps\/sibaq-al-firdaws\/?$/i.test(href)) {
+    return "/apps/sibaq";
+  }
   if (href.startsWith("/articles/")) return "/article/" + href.slice("/articles/".length);
   if (href.startsWith("/categories/")) return "/category/" + href.slice("/categories/".length);
   const normalized = href.replace(/\/+$/, "");

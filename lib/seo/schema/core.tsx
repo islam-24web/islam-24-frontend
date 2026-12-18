@@ -11,6 +11,7 @@
 
 import type { ReactElement } from "react";
 import { getSiteUrl } from "../site";
+import { serializeJsonForScript } from "../../safe/json-ld";
 
 const SITE_URL = getSiteUrl();
 
@@ -38,7 +39,7 @@ export function JsonLd({ graph }: JsonLdProps): ReactElement | null {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(payload) }}
+      dangerouslySetInnerHTML={{ __html: serializeJsonForScript(payload) }}
     />
   );
 }

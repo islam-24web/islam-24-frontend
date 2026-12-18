@@ -1,96 +1,56 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getAllDivineNames } from "@/lib/divine-names/api";
+import { notFound } from "next/navigation";
+import { listNames } from "@/lib/content/queries";
+import { nameListed, namesScope } from "@/lib/content/policy";
+import { normalizeArabic } from "@/lib/arabic/normalize";
+import { toArabicDigits } from "@/lib/quran/reference";
+import { pageMeta } from "@/lib/seo/meta";
 import { getSiteUrl } from "@/lib/seo/site";
-import { JsonLd } from "@/lib/seo/schema/core";
-import { buildBreadcrumb } from "@/lib/seo/schema/breadcrumb";
+import { PageJsonLd } from "@/lib/seo/schema/page-graph";
+import { breadcrumbNode, webPageNode } from "@/lib/seo/schema/reading";
 import { buildItemList } from "@/lib/seo/schema/item-list";
+import Breadcrumb from "@/components/reader/Breadcrumb";
+import NamesFilter from "@/components/reader/NamesFilter";
 
-const SITE_URL = getSiteUrl();
-const PAGE_URL = `${SITE_URL}/asma-allah`;
+export const revalidate = 600;
+const PATH = "/asma-allah";
 
-export const revalidate = 3600;
+export const metadata: Metadata = pageMeta({
+  path: PATH,
+  title: "أسماء الله الحسنى",
+  description: "فهرس أسماء الله الحسنى المنشورة في الموقع، لكل اسم صفحة مستقلة.",
+});
 
-export const metadata: Metadata = {
-  title: "أسماء الله الحسنى — التسعة والتسعون اسمًا كاملة بالشرح والمعاني",
-  description:
-    "موسوعة أسماء الله الحسنى التسعة والتسعين كاملة: اللفظ بالعربية، النطق، الجذر، المعنى، وردها في القرآن والسنة، والأسماء المقترنة. مرجع منظم من الكتاب والسنة وأقوال العلماء.",
-  alternates: { canonical: PAGE_URL },
-  openGraph: {
-    type: "website",
-    url: PAGE_URL,
-    title: "أسماء الله الحسنى",
-    description:
-      "التسعة والتسعون اسمًا — مرجع كامل بالعربية والإنجليزية مع الشرح والمصادر.",
-  },
-};
-
-export default async function AsmaAllahIndex() {
-  const names = await getAllDivineNames();
-  const sorted = [...names].sort((a, b) => a.number - b.number);
-
-  const breadcrumbs = [
-    { name: "Home", url: SITE_URL },
-    { name: "Faith & Knowledge", url: SITE_URL },
-    { name: "Asma Allah", url: PAGE_URL },
-  ];
-
-  const itemList = buildItemList(
-    sorted.map((n) => ({
-      url: `${SITE_URL}/asma-allah/${n.slug}`,
-      name: n.arabic,
-    })),
-  );
-
+export default async function NamesIndex() {
+  const scope = namesScope();
+  const names = (await listNames()).filter((n) => nameListed(n, scope));
+  if (!names.length) notFound();
+  const url = `${getSiteUrl()}${PATH}`;
   return (
     <>
-      <JsonLd graph={[buildBreadcrumb(breadcrumbs), itemList]} />
-
-      <section className="mx-auto max-w-6xl px-6 py-12 sm:py-16" dir="rtl">
-        <header className="mb-10 text-center">
-          <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">
-            موسوعة
-          </p>
-          <h1 className="mt-2 text-4xl sm:text-5xl font-bold tracking-tight text-gray-900">
-            أسماء الله الحسنى
-          </h1>
-          <p className="mt-4 text-base sm:text-lg text-gray-600 leading-relaxed max-w-2xl mx-auto">
-            التسعة والتسعون اسمًا — كل اسم بمعناه ودلالاته، وما ورد فيه من
-            الكتاب والسنة وأقوال العلماء.
-          </p>
-        </header>
-
-        {sorted.length === 0 ? (
-          <p className="text-center text-gray-500 py-20">
-            لم تُحمَّل البيانات بعد. تحقق من اتصال Strapi.
-          </p>
-        ) : (
-          <ul
-            role="list"
-            className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4"
-          >
-            {sorted.map((name) => (
-              <li key={name.id}>
-                <Link
-                  href={`/asma-allah/${name.slug}`}
-                  className="group block rounded-xl border border-gray-200 bg-white px-3 py-5 text-center shadow-sm hover:shadow-md hover:border-blue-200 transition-all"
-                  aria-label={`الاسم ${name.number}: ${name.arabic}`}
-                >
-                  <span className="block text-xs font-mono text-gray-400">
-                    {name.number}
-                  </span>
-                  <span className="mt-2 block text-xl sm:text-2xl font-bold text-gray-900 group-hover:text-blue-700 transition-colors">
-                    {name.arabic}
-                  </span>
-                  <span className="mt-1 block text-[11px] sm:text-xs text-gray-500">
-                    {name.transliteration}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <div className="r-container" style={{ paddingBlock: "2.5rem 4rem" }}>
+        <Breadcrumb items={[{ href: "/", label: "الرئيسية" }]} />
+        <h1 className="r-h1">أسماء الله الحسنى</h1>
+        <p className="r-lede" style={{ maxInlineSize: "38rem" }}>لكل اسم صفحة مستقلة. اكتب جزءًا من الاسم للتصفية؛ التشكيل اختياري.</p>
+        <NamesFilter count={names.length} />
+        <ul className="r-names-grid" id="names-grid">
+          {names.map((n) => (
+            <li key={n.slug} data-k={`${normalizeArabic(n.arabic)} ${(n.transliteration ?? "").toLowerCase()} ${n.number ?? ""}`}>
+              <Link href={`${PATH}/${n.slug}`}>
+                {n.number !== null && <span className="r-name-num">{toArabicDigits(n.number)}</span>}
+                <span className="r-name-cell">{n.arabic}</span>
+                {n.transliteration && <span className="r-muted r-ltr" style={{ fontSize: "var(--step--1)" }}>{n.transliteration}</span>}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <PageJsonLd graph={[
+        webPageNode({ url, name: "أسماء الله الحسنى", type: "CollectionPage", aboutId: `${url}#list` }),
+        breadcrumbNode(url, [{ name: "الرئيسية", url: getSiteUrl() }, { name: "أسماء الله الحسنى", url }]),
+        { ...buildItemList(names.map((n) => ({ url: `${url}/${n.slug}`, name: n.arabic }))), "@id": `${url}#list` },
+      ]} />
     </>
   );
 }

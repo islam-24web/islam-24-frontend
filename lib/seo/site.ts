@@ -44,3 +44,14 @@ export const PUBLISHER_LOGO = {
   width: 600,
   height: 60,
 } as const;
+
+/**
+ * Real authorship for Article/AudioObject/VideoObject. Owner-supplied via env
+ * (no invented authors): when unset, no author property is emitted.
+ */
+export function getSiteAuthor(): { name: string; url?: string } | null {
+  const name = process.env.SITE_AUTHOR_NAME?.trim();
+  if (!name) return null;
+  const url = process.env.SITE_AUTHOR_URL?.trim();
+  return url && /^https:\/\//.test(url) ? { name, url } : { name };
+}

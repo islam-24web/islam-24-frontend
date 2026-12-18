@@ -3,8 +3,10 @@ import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { getArticleBySlug, getArticles, getRelatedArticles, getStrapiMediaUrl } from "@/lib/api";
-import { getSiteUrl } from "@/lib/seo/site";
-import { JsonLd, type SchemaNode } from "@/lib/seo/schema/core";
+import { getSiteUrl, DEFAULT_OG_IMAGE } from "@/lib/seo/site";
+import { type SchemaNode } from "@/lib/seo/schema/core";
+import { PageJsonLd } from "@/lib/seo/schema/page-graph";
+import { cmsSchemaNodes } from "@/lib/seo/schema/cms";
 import { buildBlogPosting } from "@/lib/seo/schema/blog-posting";
 import { buildBreadcrumb } from "@/lib/seo/schema/breadcrumb";
 import { buildFAQPage } from "@/lib/seo/schema/faq-page";
@@ -19,7 +21,7 @@ import { worldForCategory, worldLabel, worldHref } from "@/lib/editorial/worlds"
 const SITE_URL = getSiteUrl();
 
 interface Props {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
 // Placeholders that leak from preview/template content and should never render.
@@ -36,7 +38,8 @@ export async function generateStaticParams() {
   }
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   if (RESERVED_SLUGS.has(params.slug)) {
     return { title: "Not found", robots: { index: false, follow: false } };
   }
@@ -60,7 +63,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       url: canonical,
       publishedTime: published_date,
       authors: [author_name],
-      images: ogImage ? [{ url: getStrapiMediaUrl(ogImage), width: 1200, height: 630 }] : undefined,
+      images: [ogImage ? { url: getStrapiMediaUrl(ogImage), width: 1200, height: 630 } : { url: DEFAULT_OG_IMAGE.url, width: DEFAULT_OG_IMAGE.width, height: DEFAULT_OG_IMAGE.height }],
     },
     twitter: {
       card: "summary_large_image",
@@ -71,7 +74,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function ArticlePage({ params }: Props) {
+export default async function ArticlePage(props: Props) {
+  const params = await props.params;
   if (RESERVED_SLUGS.has(params.slug)) notFound();
   const article = await getArticleBySlug(params.slug);
   if (!article) notFound();
@@ -131,10 +135,11 @@ export default async function ArticlePage({ params }: Props) {
     buildBreadcrumb(breadcrumbs),
   ];
   if (faqNode) graph.push(faqNode);
+  graph.push(...cmsSchemaNodes(article.seo?.structured_data));
 
   return (
     <>
-      <JsonLd graph={graph} />
+      <PageJsonLd graph={graph} />
 
       <div className="article-reading-shell">
       <article>

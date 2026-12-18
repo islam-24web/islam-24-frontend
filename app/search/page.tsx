@@ -1,136 +1,108 @@
 import type { Metadata } from "next";
-import { searchArticles } from "@/lib/api";
+import Link from "next/link";
+import { findPassagesOverlapping, listSurahMeta, searchContent, type SearchHit, type SearchKind } from "@/lib/content/queries";
+import { parseQuranRef, quranRefLabel } from "@/lib/quran/reference";
+import { passageCitation } from "@/lib/reader/links";
 import { getSiteUrl } from "@/lib/seo/site";
-import { JsonLd } from "@/lib/seo/schema/core";
-import { buildItemList } from "@/lib/seo/schema/item-list";
-import ArticleCard from "@/components/blog/ArticleCard";
-import Pagination from "@/components/ui/Pagination";
+import Breadcrumb from "@/components/reader/Breadcrumb";
 
-const SITE_URL = getSiteUrl();
+const KINDS: { key: SearchKind; label: string }[] = [
+  { key: "name", label: "الأسماء" },
+  { key: "passage", label: "المقاطع القرآنية" },
+  { key: "article", label: "المقالات" },
+  { key: "audio", label: "التسجيلات" },
+  { key: "video", label: "الفيديو" },
+];
 
-interface Props {
-  searchParams: {
-    q?: string;
-    page?: string;
-  };
+interface Props { searchParams: Promise<{ q?: string; type?: string | string[] }> }
+
+function readQuery(v: string | undefined) { return (v ?? "").trim().slice(0, 80); }
+function readKinds(v: string | string[] | undefined): SearchKind[] {
+  const list = (Array.isArray(v) ? v : v ? [v] : []).filter((k): k is SearchKind => KINDS.some((x) => x.key === k));
+  return list.length ? list : KINDS.map((k) => k.key);
 }
 
-function normalizeQuery(value: string | undefined): string {
-  return (value ?? "").trim().slice(0, 120);
-}
-
-export function generateMetadata({ searchParams }: Props): Metadata {
-  const query = normalizeQuery(searchParams.q);
-  const title = query ? `Search results for "${query}"` : "Search";
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const q = readQuery((await props.searchParams).q);
   return {
-    title,
-    description: query
-      ? `Search results for ${query} on Islam 24.`
-      : "Search Islam 24 articles and educational resources.",
-    alternates: {
-      canonical: query
-        ? `${SITE_URL}/search?q=${encodeURIComponent(query)}`
-        : `${SITE_URL}/search`,
-    },
+    title: q ? `بحث: ${q}` : "البحث",
+    alternates: { canonical: `${getSiteUrl()}/search` },
     robots: { index: false, follow: true },
   };
 }
 
-export default async function SearchPage({ searchParams }: Props) {
-  const query = normalizeQuery(searchParams.q);
-  const page = Math.max(1, Number(searchParams.page) || 1);
-  const pageSize = 12;
-  const response = query
-    ? await searchArticles({ query, page, pageSize })
-    : null;
-
-  const articles = response?.data ?? [];
-  const pagination = response?.meta.pagination;
-  const extraParams = new URLSearchParams();
-  if (query) extraParams.set("q", query);
-
-  const itemList = buildItemList(
-    articles.map((article) => ({
-      url: `${SITE_URL}/article/${article.slug}`,
-      name: article.title,
-    })),
-    ((pagination?.page ?? page) - 1) * (pagination?.pageSize ?? pageSize) + 1,
-  );
+export default async function SearchPage(props: Props) {
+  const sp = await props.searchParams;
+  const q = readQuery(sp.q);
+  const kinds = readKinds(sp.type);
+  const ref = q ? parseQuranRef(q) : null;
+  const [result, overlapping, surahs] = await Promise.all([
+    q && !ref ? searchContent(q, kinds) : Promise.resolve(null),
+    ref ? findPassagesOverlapping(ref) : Promise.resolve(null),
+    ref ? listSurahMeta() : Promise.resolve(null),
+  ]);
+  const groups = KINDS.map((k) => ({ ...k, hits: (result?.hits ?? []).filter((h) => h.kind === k.key) })).filter((g) => g.hits.length);
+  const failedLabels = (result?.failed ?? []).map((k) => KINDS.find((x) => x.key === k)?.label).filter(Boolean);
 
   return (
-    <>
-      {query && articles.length > 0 && <JsonLd graph={[itemList]} />}
-      <section className="site-page py-14 sm:py-20">
-        <div className="mx-auto max-w-7xl px-6">
-          <div className="mx-auto max-w-2xl text-center">
-            <h1 className="site-title text-3xl font-extrabold sm:text-4xl">
-              البحث في إسلام 24
-            </h1>
-            <form action="/search" method="get" role="search" className="mt-8 flex gap-2">
-              <label htmlFor="search-page-query" className="sr-only">
-                اكتب كلمة البحث
-              </label>
-              <input
-                id="search-page-query"
-                name="q"
-                type="search"
-                dir="rtl"
-                defaultValue={query}
-                placeholder="ابحث عن مقال، دعاء، حكم، أو موضوع"
-                className="site-input min-w-0 flex-1 rounded-lg border px-4 py-3 text-sm outline-none transition"
-              />
-              <button
-                type="submit"
-                className="site-primary-button inline-flex items-center justify-center rounded-lg px-5 py-3 text-sm font-bold transition"
-              >
-                بحث
-              </button>
-            </form>
-          </div>
-
-          {query ? (
-            <div className="mt-12">
-              <p className="site-muted mb-8 text-center text-sm">
-                {pagination?.total
-                  ? `${pagination.total} نتيجة بحث عن "${query}"`
-                  : `لا توجد نتائج مطابقة لـ "${query}"`}
-              </p>
-
-              {articles.length > 0 ? (
-                <>
-                  <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
-                    {articles.map((article) => (
-                      <ArticleCard key={article.id} article={article} />
-                    ))}
-                  </div>
-                  {pagination && (
-                    <Pagination
-                      currentPage={pagination.page}
-                      pageCount={pagination.pageCount}
-                      basePath="/search"
-                      extraParams={extraParams}
-                    />
-                  )}
-                </>
-              ) : (
-                <div className="site-empty mx-auto max-w-xl rounded-lg border border-dashed p-8 text-center">
-                  <h2 className="site-title text-lg font-bold">لا توجد نتائج</h2>
-                  <p className="site-muted mt-2 text-sm leading-[2]">
-                    جرّب كلمة أقصر أو ابحث باسم تصنيف مثل القرآن، الحديث، الأذكار، أو الصحة النفسية.
-                  </p>
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="site-empty mx-auto mt-12 max-w-xl rounded-lg border p-8 text-center">
-              <h2 className="site-title text-lg font-bold">ابدأ البحث</h2>
-              <p className="site-muted mt-2 text-sm leading-[2]">
-                اكتب كلمة أو موضوعاً للبحث في مقالات إسلام 24.
-              </p>
-            </div>
-          )}
+    <div className="r-container r-narrow" style={{ paddingBlock: "2.5rem 4rem" }}>
+      <Breadcrumb items={[{ href: "/", label: "الرئيسية" }]} />
+      <h1 className="r-h1">البحث</h1>
+      <form action="/search" method="get" role="search" style={{ marginBlock: "1.5rem 2rem" }}>
+        <label htmlFor="q" className="r-citation" style={{ display: "block", marginBlockEnd: "0.5rem" }}>
+          ابحث باسم أو كلمة، أو اكتب موضعًا مثل ٢:٢٥٥. التشكيل اختياري.
+        </label>
+        <div className="r-search-field">
+          <input id="q" name="q" type="search" defaultValue={q} autoComplete="off" maxLength={80} enterKeyHint="search" />
+          <button type="submit" className="r-button">ابحث</button>
         </div>
-      </section>
-    </>
+        <fieldset style={{ border: 0, padding: 0, marginBlockStart: "0.75rem", display: "flex", gap: "0.25rem 1rem", flexWrap: "wrap" }}>
+          <legend className="r-citation" style={{ marginBlockEnd: "0.25rem" }}>البحث في</legend>
+          {KINDS.map((k) => (
+            <label key={k.key} style={{ display: "inline-flex", gap: "0.375rem", alignItems: "center", minBlockSize: "2.75rem" }}>
+              <input type="checkbox" name="type" value={k.key} defaultChecked={kinds.includes(k.key)} /> {k.label}
+            </label>
+          ))}
+        </fieldset>
+      </form>
+
+      {ref && (
+        <section aria-labelledby="ref-h" aria-live="polite">
+          <h2 id="ref-h" className="r-h3">الموضع {quranRefLabel(ref)}</h2>
+          {overlapping === null ? (
+            <p className="r-empty" role="status">تعذّر الوصول إلى المحتوى الآن. حاول بعد قليل.</p>
+          ) : overlapping.length ? (
+            <ul className="r-list">
+              {overlapping.map((p) => (
+                <li key={p.slug}><Link className="r-list-link" href={`/quran/${p.slug}`}>
+                  <span className="r-list-meta">{passageCitation(p, surahs?.get(p.surah)?.name)}</span>
+                  {p.heading && <span className="r-list-title">{p.heading}</span>}
+                </Link></li>
+              ))}
+            </ul>
+          ) : (
+            <p className="r-empty">لا يوجد في الموقع مقطع مختار يشمل هذا الموضع. المقاطع هنا مجموعة مختارة وليست حصرًا.</p>
+          )}
+        </section>
+      )}
+
+      {result && (
+        <div aria-live="polite">
+          {failedLabels.length > 0 && <p className="r-empty" role="status">تعذّر البحث الآن في: {failedLabels.join("، ")}.</p>}
+          {groups.length === 0 && failedLabels.length === 0 && <p className="r-empty" role="status">لا نتائج لـ «<bdi>{q}</bdi>». جرّب كلمة أقصر أو بلا تشكيل.</p>}
+          {groups.map((g) => (
+            <section key={g.key} aria-labelledby={`g-${g.key}`} style={{ marginBlockEnd: "2rem" }}>
+              <h2 id={`g-${g.key}`} className="r-h3">{g.label}</h2>
+              <ul className="r-list">{g.hits.map((h: SearchHit) => (
+                <li key={h.href}><Link className="r-list-link" href={h.href}>
+                  <span className="r-list-title">{h.title}</span>
+                  {h.meta && <span className="r-muted r-ltr" style={{ display: "block" }}>{h.meta}</span>}
+                </Link></li>
+              ))}</ul>
+            </section>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

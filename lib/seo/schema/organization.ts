@@ -18,6 +18,7 @@ export function buildOrganization(): SchemaNode {
     name: SITE_NAME_AR,
     alternateName: [SITE_NAME_EN, "Islam24"],
     url: getSiteUrl(),
+    inLanguage: "ar",
     logo: {
       "@type": "ImageObject",
       url: PUBLISHER_LOGO.url,

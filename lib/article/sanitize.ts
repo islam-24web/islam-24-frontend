@@ -19,11 +19,21 @@ const HTML_TAG_RE = /<\/?html\b[^>]*>/gi;
 const HEAD_BLOCK_RE = /<head\b[^>]*>[\s\S]*?<\/head>/gi;
 const BODY_TAG_RE = /<\/?body\b[^>]*>/gi;
 // Defensive: catch any of these that slip through outside a <head> block.
+// Editors sometimes paste a JSON-LD block into the body. The page already
+// emits validated schema, and these copies carry wrong URLs and incomplete
+// publishers (Ahrefs: schema.org validation errors on every divine name).
+const JSON_LD_RE = /<script\b[^>]*application\/ld\+json[^>]*>[\s\S]*?<\/script>/gi;
+const LEGACY_LINKS: Array<[RegExp, string]> = [
+  [/href="(https?:\/\/(www\.)?islam-24\.com)?\/apps\/sibaq-al-firdaws"/gi, 'href="/apps/sibaq"'],
+];
+const H1_OPEN_RE = /<h1(\s[^>]*)?>/gi;
+const H1_CLOSE_RE = /<\/h1\s*>/gi;
 const ORPHAN_HEAD_TAG_RE = /<(title|meta|link|base)\b[^>]*(?:\/>|>[\s\S]*?<\/\1>)/gi;
 
 export function sanitizeArticleBody(html: string): string {
   if (!html) return "";
-  return html
+  const relinked = LEGACY_LINKS.reduce((out, [re, to]) => out.replace(re, to), html);
+  return relinked
     .replace(MARKDOWN_FENCE_OPEN_RE, "")
     .replace(MARKDOWN_FENCE_CLOSE_RE, "")
     .replace(DOCTYPE_RE, "")
@@ -31,5 +41,10 @@ export function sanitizeArticleBody(html: string): string {
     .replace(HTML_TAG_RE, "")
     .replace(BODY_TAG_RE, "")
     .replace(ORPHAN_HEAD_TAG_RE, "")
+    .replace(JSON_LD_RE, "")
+    // The article page renders the title as the page's only <h1>; body
+    // headings pasted as <h1> become <h2> so each page keeps a single h1.
+    .replace(H1_OPEN_RE, "<h2$1")
+    .replace(H1_CLOSE_RE, "</h2>")
     .trim();
 }

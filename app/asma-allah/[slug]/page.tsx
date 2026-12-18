@@ -1,162 +1,235 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { formatDate, formatCount } from "@/lib/reader/time";
+import { draftMode } from "next/headers";
 import Link from "next/link";
-import {
-  getDivineNameBySlug,
-  getAllDivineNameSlugs,
-  getAllDivineNames,
-} from "@/lib/divine-names/api";
-import { getSiteUrl } from "@/lib/seo/site";
-import { JsonLd, type SchemaNode } from "@/lib/seo/schema/core";
-import { buildBreadcrumb } from "@/lib/seo/schema/breadcrumb";
-import { buildDefinedTerm } from "@/lib/seo/schema/defined-term";
-import { buildFAQPage } from "@/lib/seo/schema/faq-page";
-import QuickAnswer from "@/components/article/QuickAnswer";
-import FAQList from "@/components/article/FAQList";
-import Sources from "@/components/article/Sources";
-import PairedNamesPanel from "@/components/asma-allah/PairedNamesPanel";
-import { addHeadingAnchors } from "@/lib/article/headings";
+import { notFound } from "next/navigation";
+import { getName, listNames } from "@/lib/content/queries";
+import type { EditorialLink, DivineNameDetail } from "@/lib/content/types";
+import { RichBlocks } from "@/components/content/RichBlocks";
+import LegacyText from "@/components/content/LegacyText";
+import ReaderShell, { type MediaCue } from "@/components/reader/ReaderShell";
+import MarginNote from "@/components/reader/MarginNote";
+import EditorPanel from "@/components/reader/EditorPanel";
+import SaveToggle from "@/components/reader/SaveToggle";
+import { groupBySection, linkHref, targetTitle, RELATION_LABEL } from "@/lib/reader/links";
+import { getSiteUrl, DEFAULT_OG_IMAGE } from "@/lib/seo/site";
+import { PageJsonLd } from "@/lib/seo/schema/page-graph";
+import { articleNode, breadcrumbNode, nameTermNode, webPageNode } from "@/lib/seo/schema/reading";
+import { blocksAreEmpty } from "@/lib/content/blocks";
 
 const SITE_URL = getSiteUrl();
+export const revalidate = 600;
 
-interface Props {
-  params: { slug: string };
-}
+type Props = { params: Promise<{ slug: string }> };
 
 export async function generateStaticParams() {
   try {
-    const slugs = await getAllDivineNameSlugs();
-    return slugs.map((slug) => ({ slug }));
+    return (await listNames()).map((n) => ({ slug: n.slug }));
   } catch {
-    return [];
+    return []; // rendered on demand once the CMS is reachable
   }
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const name = await getDivineNameBySlug(params.slug);
-  if (!name) return { title: "غير موجود" };
-  const title = `${name.arabic} — الاسم ${name.number} من أسماء الله الحسنى`;
-  const description =
-    name.quickAnswer?.trim() ||
-    name.seo?.meta_description ||
-    `الاسم رقم ${name.number} من أسماء الله الحسنى. الشرح، المعنى، وروده في القرآن والسنة.`;
-  const canonical = `${SITE_URL}/asma-allah/${params.slug}`;
+function clamp(text: string, max = 158) {
+  return text.length <= max ? text : `${text.slice(0, max - 1).replace(/\s+\S*$/, "")}…`;
+}
+
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const { slug } = await props.params;
+  const preview = (await draftMode()).isEnabled;
+  const name = await getName(slug, { preview });
+  if (!name) return { title: "غير موجود", robots: { index: false } };
+  const url = `${SITE_URL}/asma-allah/${name.slug}`;
+  const description = name.seo?.description ?? (name.quickAnswer ? clamp(name.quickAnswer) : undefined);
+  const title = name.seo?.title ?? `${name.arabic} — أسماء الله الحسنى`;
   return {
-    title: name.seo?.meta_title || title,
+    title,
     description,
-    alternates: { canonical: name.seo?.canonical_url || canonical },
-    robots: name.seo?.no_index ? { index: false, follow: false } : undefined,
-    openGraph: {
-      type: "article",
-      url: canonical,
-      title,
-      description,
-    },
+    alternates: { canonical: url },
+    robots: name.seo?.noIndex || preview ? { index: false, follow: !preview } : undefined,
+    openGraph: { type: "article", url, title, description, images: [name.seo?.image?.url ? { url: name.seo.image.url } : { ...DEFAULT_OG_IMAGE }] },
   };
 }
 
-export default async function DivineNamePage({ params }: Props) {
-  const name = await getDivineNameBySlug(params.slug);
+function missing(name: DivineNameDetail): string[] {
+  const out: string[] = [];
+  if (!name.approved) out.push("هذه النسخة لم تُعتمد بعد في سير العمل الجديد؛ لن تظهر روابطها ولن تُدرج في الرحلات أو الرئيسية.");
+  if (name.sections.length === 0) out.push("لا توجد أقسام بمعرّفات ثابتة؛ يُعرض النص القديم كنص منظّم بلا روابط هامش.");
+  if (!name.quickAnswer) out.push("لا توجد إجابة موجزة.");
+  if (!name.lastReviewedAt) out.push("تاريخ آخر مراجعة غير محدد.");
+  const orphan = name.marginLinks.filter((l) => l.sectionId && !name.sections.some((s) => s.anchor === l.sectionId));
+  if (orphan.length) out.push(`${orphan.length} من روابط الهامش تشير إلى قسم غير موجود.`);
+  return out;
+}
+
+function cuesFrom(links: EditorialLink[]): MediaCue[] {
+  return links.flatMap((l) =>
+    l.target.kind === "audio" || l.target.kind === "video"
+      ? [{ sectionId: l.sectionId, kind: l.target.kind, slug: l.target.ref.slug, title: l.target.ref.title, href: linkHref(l), startSeconds: l.startSeconds }]
+      : []);
+}
+
+export default async function NamePage(props: Props) {
+  const { slug } = await props.params;
+  const preview = (await draftMode()).isEnabled;
+  const name = await getName(slug, { preview });
   if (!name) notFound();
 
-  const all = await getAllDivineNames();
-  const sorted = [...all].sort((a, b) => a.number - b.number);
-  const idx = sorted.findIndex((n) => n.slug === name.slug);
-  const prev = idx > 0 ? sorted[idx - 1] : null;
-  const next = idx >= 0 && idx < sorted.length - 1 ? sorted[idx + 1] : null;
+  const all = await listNames({ preview });
+  const idx = all.findIndex((n) => n.slug === name.slug);
+  const prev = idx > 0 ? all[idx - 1] : null;
+  const next = idx >= 0 && idx < all.length - 1 ? all[idx + 1] : null;
 
-  const canonical = `${SITE_URL}/asma-allah/${params.slug}`;
-  const breadcrumbs = [
-    { name: "Home", url: SITE_URL },
-    { name: "Faith & Knowledge", url: SITE_URL },
-    { name: "Asma Allah", url: `${SITE_URL}/asma-allah` },
-    { name: name.arabic, url: canonical },
+  const url = `${SITE_URL}/asma-allah/${name.slug}`;
+  const crumbs = [
+    { name: "الرئيسية", url: SITE_URL },
+    { name: "أسماء الله الحسنى", url: `${SITE_URL}/asma-allah` },
+    { name: name.arabic, url },
   ];
+  const bySection = groupBySection(name.marginLinks);
+  const loose = name.marginLinks.filter((l) => !l.sectionId || !name.sections.some((s) => s.anchor === l.sectionId));
+  const sections = name.sections.filter((s) => s.heading || !blocksAreEmpty(s.body));
+  const dateModified = name.lastReviewedAt ?? name.updatedAt;
+  const hasBody = sections.length > 0 || Boolean(name.legacyBody);
 
-  const { html: body } = addHeadingAnchors(name.body || "");
-
-  const faqPageId = name.faqs && name.faqs.length > 0 ? `${canonical}#faq` : undefined;
-  const faqNode = name.faqs && faqPageId ? buildFAQPage(name.faqs, faqPageId) : null;
-  const termNode = buildDefinedTerm(name);
-  if (faqPageId) termNode.mainEntity = { "@id": faqPageId };
-
-  const graph: SchemaNode[] = [termNode, buildBreadcrumb(breadcrumbs)];
-  if (faqNode) graph.push(faqNode);
-
-  const pairGroups = [
-    { label: "الرحمة المقترنة", names: name.mercyPair || [] },
-    { label: "الأسماء المتقابلة", names: name.oppositePair || [] },
-    { label: "ورود في القرآن متلازمًا", names: name.quranicPair || [] },
+  const graph = [
+    webPageNode({ url, name: name.arabic, description: name.quickAnswer, dateModified, aboutId: `${url}#term` }),
+    nameTermNode(url, name.arabic, name.transliteration, name.quickAnswer),
+    breadcrumbNode(url, crumbs),
+    ...(hasBody ? [articleNode({ url, headline: name.arabic, description: name.quickAnswer, dateModified, datePublished: name.publishedAt, aboutId: `${url}#term` })] : []),
   ];
 
   return (
     <>
-      <JsonLd graph={graph} />
-
-      <article dir="rtl">
-        <header className="py-12 sm:py-16 border-b border-gray-100">
-          <div className="mx-auto max-w-3xl px-6">
-            <nav className="mb-6 flex items-center gap-2 text-sm text-gray-500" aria-label="breadcrumb">
-              <Link href="/" className="hover:text-gray-700">الرئيسية</Link>
-              <span>/</span>
-              <Link href="/asma-allah" className="hover:text-gray-700">أسماء الله الحسنى</Link>
+      {!preview && <PageJsonLd graph={graph} />}
+      <article className="r-reader" aria-labelledby="name-title">
+        <ReaderShell
+          originPath={`/asma-allah/${name.slug}`}
+          originTitle={name.arabic}
+          cues={cuesFrom(name.marginLinks)}
+          header={<>
+        <div className="r-row r-head-row">
+          <header className="r-name-hero">
+            <nav aria-label="مسار التصفح" className="r-citation">
+              <ol style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+                <li><Link href="/">الرئيسية</Link> /</li>
+                <li><Link href="/asma-allah">أسماء الله الحسنى</Link></li>
+              </ol>
             </nav>
-
-            <p className="text-xs font-mono uppercase tracking-wider text-gray-400">
-              الاسم رقم {name.number}
-            </p>
-            <h1 className="mt-3 text-5xl sm:text-6xl lg:text-7xl font-bold text-gray-900 leading-none">
-              {name.arabic}
-            </h1>
-            <p className="mt-4 text-base text-gray-500">
-              {name.transliteration}
-              {name.rootLetters ? (
-                <>
-                  <span className="mx-3 text-gray-300">·</span>
-                  <span>الجذر: <span className="font-mono">{name.rootLetters}</span></span>
-                </>
-              ) : null}
-            </p>
-          </div>
-        </header>
-
-        <div className="mx-auto max-w-3xl px-6 py-10">
-          {name.quickAnswer && <QuickAnswer answer={name.quickAnswer} locale="ar" />}
-
-          {body && (
-            <div className="prose-article" dangerouslySetInnerHTML={{ __html: body }} />
-          )}
-
-          <PairedNamesPanel groups={pairGroups} />
+            <h1 id="name-title" className="r-name-arabic">{name.arabic}</h1>
+            <div className="r-name-meta">
+              {name.transliteration && <span className="r-ltr" lang="en">{name.transliteration}</span>}
+              {name.lastReviewedAt && <span>آخر مراجعة: <time dateTime={name.lastReviewedAt} className="r-iso">{formatDate(name.lastReviewedAt)}</time></span>}
+              <SaveToggle kind="name" path={`/asma-allah/${name.slug}`} />
+            </div>
+          </header>
+          <aside className="r-margin" aria-label="مراجع عامة">
+            {loose.map((l, i) => <MarginNote key={i} link={l} />)}
+          </aside>
         </div>
 
-        {name.faqs && name.faqs.length > 0 && <FAQList faqs={name.faqs} locale="ar" />}
-        {name.sources && name.sources.length > 0 && <Sources sources={name.sources} locale="ar" />}
+        {preview && <div className="r-row"><EditorPanel items={missing(name)} /></div>}
+
+          </>}
+        >
+          {name.quickAnswer && (
+            <div className="r-row">
+              <section className="r-quick" aria-label="إجابة موجزة" id="answer"><p>{name.quickAnswer}</p></section>
+              <div className="r-margin" aria-hidden="true" />
+            </div>
+          )}
+
+          {sections.map((s) => {
+            const refs = bySection.get(s.anchor) ?? [];
+            return (
+              <div className="r-row" key={s.anchor}>
+                <section className="r-section" id={s.anchor} data-section={s.anchor} aria-labelledby={s.heading ? `${s.anchor}-t` : undefined}>
+                  {s.heading && (
+                    <h2 className="r-h2 r-section-heading" id={`${s.anchor}-h`} data-title={s.heading}>
+                      <span id={`${s.anchor}-t`}>{s.heading}</span>
+                      <a className="r-section-anchor" href={`#${s.anchor}`} aria-label={`رابط ثابت إلى: ${s.heading}`}>#</a>
+                    </h2>
+                  )}
+                  <div className="r-section-body r-reading"><RichBlocks blocks={s.body} idPrefix={s.anchor} /></div>
+                  {refs.length > 0 && (
+                    <details className="r-inline-refs">
+                      <summary>مراجع هذا القسم ({formatCount(refs.length)})</summary>
+                      <ul>
+                        {refs.map((l, i) => (
+                          <li key={i}>
+                            <a href={linkHref(l)} data-ref-kind={l.target.kind} data-ref-slug={l.target.ref.slug} data-ref-section={s.anchor} data-ref-start={l.startSeconds ?? undefined}>
+                              <span className="r-chip r-chip--brass">{RELATION_LABEL[l.relationType]}</span>
+                              <span>{l.label ?? targetTitle(l.target)}</span>
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                </section>
+                <aside className="r-margin" aria-label={s.heading ? `مراجع: ${s.heading}` : "مراجع القسم"}>
+                  {refs.map((l, i) => <MarginNote key={i} link={l} section={s.anchor} />)}
+                </aside>
+              </div>
+            );
+          })}
+
+          {sections.length === 0 && name.legacyBody && (
+            <div className="r-row">
+              <section className="r-reading" aria-label="الشرح"><LegacyText html={name.legacyBody} /></section>
+              <div className="r-margin" aria-hidden="true" />
+            </div>
+          )}
+
+          {name.faqs.length > 0 && (
+            <div className="r-row">
+              <section id="questions" aria-labelledby="questions-h" style={{ marginBlockStart: "2.5rem" }}>
+                <h2 id="questions-h" className="r-h2">أسئلة</h2>
+                {name.faqs.map((f, i) => (
+                  <details key={i} id={`q-${i + 1}`} style={{ borderBlockEnd: "1px solid var(--rule)" }}>
+                    <summary style={{ minBlockSize: "3rem", display: "flex", alignItems: "center", fontWeight: 600, cursor: "pointer" }}>{f.question}</summary>
+                    <p className="r-reading" style={{ paddingBlockEnd: "1rem" }}>{f.answer}</p>
+                  </details>
+                ))}
+              </section>
+              <div className="r-margin" aria-hidden="true" />
+            </div>
+          )}
+
+          {name.legacySources.length > 0 && (
+            <div className="r-row">
+              <section id="sources" aria-labelledby="sources-h" style={{ marginBlockStart: "2.5rem" }}>
+                <h2 id="sources-h" className="r-h2">المصادر</h2>
+                <ol className="r-citation" style={{ listStyle: "arabic-indic", paddingInlineStart: "1.5rem", display: "grid", gap: "0.5rem" }}>
+                  {name.legacySources.map((s, i) => (
+                    <li key={i} id={`source-${i + 1}`}>
+                      {s.url ? <a className="r-link" href={s.url} rel="noopener noreferrer nofollow">{s.label}</a> : s.label}
+                      {s.reference && <span> — <span className="r-iso">{s.reference}</span></span>}
+                    </li>
+                  ))}
+                </ol>
+              </section>
+              <div className="r-margin" aria-hidden="true" />
+            </div>
+          )}
+
+          {name.nextStep && (
+            <div className="r-row">
+              <section aria-labelledby="next-h" style={{ marginBlockStart: "3rem" }}>
+                <h2 id="next-h" className="r-eyebrow">الخطوة التالية</h2>
+                <Link href={linkHref(name.nextStep)} className="r-list-link" style={{ borderBlock: "1px solid var(--rule)" }}>
+                  <span className="r-list-title">{name.nextStep.label ?? targetTitle(name.nextStep.target)}</span>
+                </Link>
+              </section>
+              <div className="r-margin" aria-hidden="true" />
+            </div>
+          )}
+        </ReaderShell>
 
         {(prev || next) && (
-          <nav
-            className="mx-auto max-w-3xl px-6 pb-16 flex items-center justify-between gap-4"
-            aria-label="ترتيب الأسماء"
-            dir="rtl"
-          >
-            {prev ? (
-              <Link
-                href={`/asma-allah/${prev.slug}`}
-                className="group flex-1 rounded-xl border border-gray-200 p-4 hover:border-blue-300 hover:bg-blue-50 transition-colors"
-              >
-                <p className="text-xs text-gray-400 mb-1">السابق · {prev.number}</p>
-                <p className="font-bold text-gray-900 group-hover:text-blue-700">{prev.arabic}</p>
-              </Link>
-            ) : <span className="flex-1" />}
-            {next ? (
-              <Link
-                href={`/asma-allah/${next.slug}`}
-                className="group flex-1 rounded-xl border border-gray-200 p-4 text-left hover:border-blue-300 hover:bg-blue-50 transition-colors"
-              >
-                <p className="text-xs text-gray-400 mb-1">التالي · {next.number}</p>
-                <p className="font-bold text-gray-900 group-hover:text-blue-700">{next.arabic}</p>
-              </Link>
-            ) : <span className="flex-1" />}
+          <nav className="r-narrow" aria-label="التنقل بين الأسماء" style={{ display: "flex", justifyContent: "space-between", gap: "1rem", marginBlockStart: "3rem" }}>
+            {prev ? <Link className="r-button r-button--quiet" href={`/asma-allah/${prev.slug}`} rel="prev">السابق: {prev.arabic}</Link> : <span />}
+            {next ? <Link className="r-button r-button--quiet" href={`/asma-allah/${next.slug}`} rel="next">التالي: {next.arabic}</Link> : <span />}
           </nav>
         )}
       </article>

@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 import Link from "next/link";
 import type { Footer, NavLink, SocialLink } from "@/types/strapi";
 import BrandLogo from "@/components/layout/BrandLogo";

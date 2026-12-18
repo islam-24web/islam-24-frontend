@@ -45,6 +45,8 @@ export interface SEOComponent {
   og_image?: StrapiMedia | null;
   canonical_url?: string;
   no_index?: boolean;
+  /** Extra JSON-LD pasted by editors (single node, array, or @graph doc). */
+  structured_data?: unknown;
 }
 
 // ─── Navigation ─────────────────────────────────────────────────────
@@ -108,6 +110,8 @@ export interface DivineNameRef {
   arabic: string;
   transliteration: string;
   slug: string;
+  publishedAt?: string;
+  updatedAt?: string;
 }
 
 export interface DivineName extends DivineNameRef {

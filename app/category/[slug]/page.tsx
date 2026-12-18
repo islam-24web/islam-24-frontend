@@ -4,16 +4,18 @@ import Link from "next/link";
 import { getCategoryBySlug, getCategories, getArticles, getStrapiMediaUrl } from "@/lib/api";
 import ArticleCard from "@/components/blog/ArticleCard";
 import Pagination from "@/components/ui/Pagination";
-import { getSiteUrl } from "@/lib/seo/site";
-import { JsonLd } from "@/lib/seo/schema/core";
+import { DEFAULT_OG_IMAGE, getSiteUrl } from "@/lib/seo/site";
+import { PageJsonLd } from "@/lib/seo/schema/page-graph";
+import { cmsSchemaNodes } from "@/lib/seo/schema/cms";
 import { buildBreadcrumb } from "@/lib/seo/schema/breadcrumb";
 import { buildItemList } from "@/lib/seo/schema/item-list";
 
 const SITE_URL = getSiteUrl();
+const DEFAULT_OG = { url: DEFAULT_OG_IMAGE.url, width: DEFAULT_OG_IMAGE.width, height: DEFAULT_OG_IMAGE.height };
 
 interface Props {
-  params: { slug: string };
-  searchParams: { page?: string };
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ page?: string }>;
 }
 
 export async function generateStaticParams() {
@@ -25,27 +27,51 @@ export async function generateStaticParams() {
   }
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const [params, searchParams] = await Promise.all([props.params, props.searchParams]);
   const category = await getCategoryBySlug(params.slug);
   if (!category) return { title: "Category Not Found" };
 
-  const { name, seo, description } = category;
+  const { name, seo, description, children } = category;
   const ogImage = seo?.og_image?.url;
+  // Empty categories stay reachable but out of the index until they get
+  // articles (they are also left out of the sitemap).
+  const { meta: countMeta } = await getArticles({
+    page: 1,
+    pageSize: 1,
+    categorySlug: params.slug,
+    includeChildCategories: (children?.length ?? 0) > 0,
+  });
+  const isEmpty = (countMeta.pagination?.total ?? 0) === 0;
+  const page = Number(searchParams.page);
+  const url = `${SITE_URL}/category/${params.slug}${page > 1 ? `?page=${page}` : ""}`;
+  const baseTitle = seo?.meta_title || `مقالات ${name}`;
+  const title = page > 1 ? `${baseTitle} — صفحة ${page}` : baseTitle;
+  // Editor descriptions are often one short line; pad them to a useful
+  // snippet length (Ahrefs flags < 70 chars) without exceeding ~160.
+  const base = (seo?.meta_description || description || "").trim();
+  const metaDescription =
+    base.length >= 70
+      ? base
+      : `${base ? `${base} ` : ""}مقالات ${name} على إسلام 24: شرح مبسط بأدلة من القرآن الكريم والسنة النبوية وأقوال العلماء.`.slice(0, 160);
 
   return {
-    title: seo?.meta_title || `${name} Articles`,
-    description: seo?.meta_description || description || `Browse all articles in ${name}`,
-    alternates: { canonical: `${SITE_URL}/category/${params.slug}` },
+    title,
+    description: metaDescription,
+    alternates: { canonical: url },
+    robots: isEmpty ? { index: false, follow: true } : undefined,
     openGraph: {
-      title: seo?.meta_title || `${name} Articles`,
-      description: seo?.meta_description || description || `Browse all articles in ${name}`,
-      url: `${SITE_URL}/category/${params.slug}`,
-      images: ogImage ? [{ url: getStrapiMediaUrl(ogImage) }] : undefined,
+      type: "website",
+      title,
+      description: metaDescription,
+      url,
+      images: [ogImage ? { url: getStrapiMediaUrl(ogImage) } : DEFAULT_OG],
     },
   };
 }
 
-export default async function CategoryPage({ params, searchParams }: Props) {
+export default async function CategoryPage(props: Props) {
+  const [params, searchParams] = await Promise.all([props.params, props.searchParams]);
   const category = await getCategoryBySlug(params.slug);
   if (!category) notFound();
 
@@ -80,7 +106,22 @@ export default async function CategoryPage({ params, searchParams }: Props) {
 
   return (
     <>
-      <JsonLd graph={[buildBreadcrumb(breadcrumbs), ...(articles.length > 0 ? [itemList] : [])]} />
+      <PageJsonLd
+        graph={[
+          {
+            "@type": "CollectionPage",
+            "@id": `${SITE_URL}/category/${params.slug}#webpage`,
+            url: `${SITE_URL}/category/${params.slug}`,
+            name: `مقالات ${name}`,
+            description: description || undefined,
+            inLanguage: "ar",
+            isPartOf: { "@id": `${SITE_URL}#website` },
+          },
+          buildBreadcrumb(breadcrumbs),
+          ...(articles.length > 0 ? [itemList] : []),
+          ...cmsSchemaNodes(category.seo?.structured_data),
+        ]}
+      />
 
       <div className="site-page py-16 sm:py-24">
         <div className="mx-auto max-w-7xl px-6">
