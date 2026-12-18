@@ -5005,12 +5005,13 @@ img, iframe, video {
   </div>
 </div>
 
+<script src="/api/firebase-web-key/script"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
 import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-auth.js";
 import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
 
-const apiKey = await fetch("/api/firebase-web-key").then((r) => r.json()).then((j) => j.apiKey).catch(() => "");
+const apiKey = window.__FIREBASE_WEB_KEY__ || "";
 
 const firebaseConfig = {
   apiKey,
