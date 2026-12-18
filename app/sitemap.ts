@@ -1,66 +1,104 @@
 import type { MetadataRoute } from "next";
-import { getAllSlugs } from "@/lib/api";
-import { getSectionPresenceStrict as getSectionPresence, listNames, listPublicSlugs, TAGS } from "@/lib/content/queries";
-import { nameListed, namesScope } from "@/lib/content/policy";
+import { getAllSlugs, type SitemapSlugs } from "@/lib/api";
+import { getAllDivineNames } from "@/lib/divine-names/api";
 import { getSiteUrl } from "@/lib/seo/site";
 
 const SITE_URL = getSiteUrl();
 const RESERVED_ARTICLE_SLUGS = new Set(["article", "preview", "test", "undefined", "null"]);
 
-// ISR: if any CMS call throws, Next keeps serving the last good sitemap
-// instead of replacing it with an empty or partial one.
-export const revalidate = 3600;
-
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const hub = process.env.QURAN_HUB === "on";
-  const [slugs, names, presence, passages, videos, audio, journeys] = await Promise.all([
-    getAllSlugs({ strict: true }),
-    listNames(),
-    getSectionPresence(),
-    listPublicSlugs("/quran-passages", TAGS.passages),
-    listPublicSlugs("/videos", TAGS.videos),
-    listPublicSlugs("/audio-recordings", TAGS.audio),
-    listPublicSlugs("/journeys", TAGS.journeys),
-  ]);
-  const scope = namesScope();
-  const listedNames = names.filter((n) => nameListed(n, scope));
+  let slugs: SitemapSlugs = {
+    pages: [], articles: [], categories: [], pageDates: {}, articleDates: {}, categoryDates: {},
+  };
+  let divineNames: Awaited<ReturnType<typeof getAllDivineNames>> = [];
 
+  try {
+    [slugs, divineNames] = await Promise.all([getAllSlugs(), getAllDivineNames()]);
+  } catch (error) {
+    console.error("Failed to fetch slugs for sitemap:", error);
+  }
+
+  // lastmod must reflect real content changes: Google ignores it site-wide
+  // once it sees every URL claiming "modified today". Hubs take the date of
+  // their newest entry.
   const latestArticle = latest(Object.values(slugs.articleDates));
-  const latestName = latest(listedNames.map((n) => n.updatedAt));
-  const hubs: MetadataRoute.Sitemap = [
-    { url: SITE_URL, lastModified: latest([latestArticle, latestName]) },
-    { url: `${SITE_URL}/blog`, lastModified: latestArticle },
-    ...(listedNames.length ? [{ url: `${SITE_URL}/asma-allah`, lastModified: latestName }] : []),
-    ...(hub && passages.length ? [{ url: `${SITE_URL}/quran`, lastModified: latest(passages.map((p) => p.updatedAt)) }] : []),
-    ...(videos.length || audio.length ? [{ url: `${SITE_URL}/media`, lastModified: latest([...videos, ...audio].map((m) => m.updatedAt)) }] : []),
-    ...(videos.length ? [{ url: `${SITE_URL}/videos`, lastModified: latest(videos.map((m) => m.updatedAt)) }] : []),
-    ...(audio.length ? [{ url: `${SITE_URL}/audio`, lastModified: latest(audio.map((m) => m.updatedAt)) }] : []),
-    ...(journeys.length ? [{ url: `${SITE_URL}/journeys`, lastModified: latest(journeys.map((j) => j.updatedAt)) }] : []),
-    ...(presence.sources ? [{ url: `${SITE_URL}/sources` }] : []),
-    ...["sibaq", "sibaq-al-firdaws", "saghir-scientist", "sabab"].map((slug) => ({ url: `${SITE_URL}/apps/${slug}`, lastModified: latestArticle })),
+  const latestDivineName = latest(divineNames.map((d) => d.updatedAt));
+
+  const staticRoutes: MetadataRoute.Sitemap = [
+    {
+      url: SITE_URL,
+      lastModified: latest([latestArticle, latestDivineName]),
+      changeFrequency: "daily",
+      priority: 1,
+    },
+    {
+      url: `${SITE_URL}/blog`,
+      lastModified: latestArticle,
+      changeFrequency: "daily",
+      priority: 0.9,
+    },
+    {
+      url: `${SITE_URL}/asma-allah`,
+      lastModified: latestDivineName,
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
   ];
 
-  const entries = (prefix: string, list: { slug: string; updatedAt: string | null }[]) =>
-    list.map((e) => ({ url: `${SITE_URL}${prefix}/${e.slug}`, lastModified: e.updatedAt ?? undefined }));
+  const pageRoutes: MetadataRoute.Sitemap = slugs.pages
+    .filter((slug) => slug !== "home")
+    .map((slug) => ({
+      url: `${SITE_URL}/${slug}`,
+      lastModified: slugs.pageDates[slug],
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
+    }));
+
+  const articleRoutes: MetadataRoute.Sitemap = slugs.articles
+    // Asma Allah slugs (`name-NN-X`) are 301-redirected to /asma-allah/*,
+    // so exclude them from /article/* sitemap entries even if the source
+    // article rows are still published mid-migration.
+    .filter((slug) => !/^name-\d+-/.test(slug))
+    .filter((slug) => !RESERVED_ARTICLE_SLUGS.has(slug))
+    .map((slug) => ({
+      url: `${SITE_URL}/article/${slug}`,
+      lastModified: slugs.articleDates[slug],
+      changeFrequency: "weekly" as const,
+      priority: 0.7,
+    }));
+
+  const divineNameRoutes: MetadataRoute.Sitemap = divineNames.map(({ slug, updatedAt }) => ({
+    url: `${SITE_URL}/asma-allah/${slug}`,
+    lastModified: updatedAt,
+    changeFrequency: "weekly" as const,
+    priority: 0.8,
+  }));
+
+  const categoryRoutes: MetadataRoute.Sitemap = slugs.categories.map((slug) => ({
+    url: `${SITE_URL}/category/${slug}`,
+    lastModified: slugs.categoryDates[slug],
+    changeFrequency: "weekly" as const,
+    priority: 0.6,
+  }));
+
+  const appRoutes: MetadataRoute.Sitemap = ["sibaq", "saghir-scientist", "sabab"].map((slug) => ({
+    url: `${SITE_URL}/apps/${slug}`,
+    lastModified: latestArticle,
+    changeFrequency: "monthly" as const,
+    priority: 0.5,
+  }));
 
   return [
-    ...hubs,
-    ...slugs.pages.filter((s) => s !== "home").map((s) => ({ url: `${SITE_URL}/${s}`, lastModified: slugs.pageDates[s] })),
-    // Preserved legacy URLs stay listed (no mass removal); Name slugs under
-    // /article redirect to /asma-allah and are excluded here.
-    ...slugs.articles
-      .filter((s) => !/^name-\d+-/.test(s) && !RESERVED_ARTICLE_SLUGS.has(s))
-      .map((s) => ({ url: `${SITE_URL}/article/${s}`, lastModified: slugs.articleDates[s] })),
-    ...slugs.categories.map((s) => ({ url: `${SITE_URL}/category/${s}`, lastModified: slugs.categoryDates[s] })),
-    ...entries("/asma-allah", listedNames),
-    ...entries("/quran", passages),
-    ...entries("/videos", videos),
-    ...entries("/audio", audio),
-    ...entries("/journeys", journeys),
+    ...staticRoutes,
+    ...appRoutes,
+    ...pageRoutes,
+    ...articleRoutes,
+    ...divineNameRoutes,
+    ...categoryRoutes,
   ];
 }
 
-// A type that does not exist yet in the CMS answers 404 → empty list (not an outage).
+/** Newest ISO date in the list, or undefined (lastmod is then omitted). */
 function latest(dates: (string | null | undefined)[]): string | undefined {
   return dates.reduce<string | undefined>((max, d) => (d && (!max || d > max) ? d : max), undefined);
 }

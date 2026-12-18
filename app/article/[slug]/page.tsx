@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
+import SaveToggle from "@/components/reader/SaveToggle";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { getArticleBySlug, getArticles, getRelatedArticles, getStrapiMediaUrl } from "@/lib/api";
 import { getSiteUrl, DEFAULT_OG_IMAGE } from "@/lib/seo/site";
-import { type SchemaNode } from "@/lib/seo/schema/core";
-import { PageJsonLd } from "@/lib/seo/schema/page-graph";
+import { JsonLd, type SchemaNode } from "@/lib/seo/schema/core";
 import { cmsSchemaNodes } from "@/lib/seo/schema/cms";
 import { buildBlogPosting } from "@/lib/seo/schema/blog-posting";
 import { buildBreadcrumb } from "@/lib/seo/schema/breadcrumb";
@@ -139,7 +139,7 @@ export default async function ArticlePage(props: Props) {
 
   return (
     <>
-      <PageJsonLd graph={graph} />
+      <JsonLd graph={graph} />
 
       <div className="article-reading-shell">
       <article>
@@ -191,6 +191,7 @@ export default async function ArticlePage(props: Props) {
             >
               {excerpt}
             </p>
+            <div className="r-inline mt-4"><SaveToggle kind="article" path={`/article/${params.slug}`} /></div>
 
             <div className="mt-8 flex items-center gap-4">
               {authorImgUrl ? (

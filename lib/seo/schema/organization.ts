@@ -18,6 +18,8 @@ export function buildOrganization(): SchemaNode {
     name: SITE_NAME_AR,
     alternateName: [SITE_NAME_EN, "Islam24"],
     url: getSiteUrl(),
+    description:
+      "إسلام 24 موقع إسلامي عربي شامل: القرآن الكريم وتفسيره، الحديث النبوي، الفقه، السيرة، أسماء الله الحسنى، الأدعية والأذكار، والصحة النفسية وعلاج الإدمان.",
     inLanguage: "ar",
     logo: {
       "@type": "ImageObject",
