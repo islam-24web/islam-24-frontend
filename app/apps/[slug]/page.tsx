@@ -1,13 +1,26 @@
 import { DEFAULT_OG_IMAGE, getSiteUrl } from "@/lib/seo/site"
 import { notFound } from 'next/navigation'
 
-const APPS: Record<string, { title: string; description: string }> = {
+const APPS: Record<
+  string,
+  { title: string; description: string; sourceSlug?: string; assetPath?: string }
+> = {
   sibaq: {
     title: 'سباق الفردوس الأعلى',
     description: 'تطبيق إسلامي لتتبع العبادات اليومية وأعمال القلوب والأذكار',
   },
+  'sibaq-al-firdaws': {
+    title: 'سباق الفردوس الأعلى',
+    description: 'تطبيق إسلامي لتتبع العبادات اليومية وأعمال القلوب والأذكار',
+    sourceSlug: 'sibaq',
+  },
+  'saghir-scientist': {
+    title: 'العالِم الصغير - تطبيق تعليمي تفاعلي للأطفال',
+    description:
+      'تطبيق ويب عربي تفاعلي للأطفال يجمع الرياضيات واللغة العربية والإنجليزية والعلوم في أنشطة قصيرة ممتعة.',
+  },
   sabab: {
-    title: 'فاتبع سبباً | Sabab: Your ADHD Action Planner',
+    title: 'فَأَتْبَعَ سَبَبًا || Follow The Way',
     description: 'تطبيق عربي عملي لتنظيم المهام والأفكار وتقليل التشتت عبر مسار واحد قابل للتنفيذ.',
   },
 }
@@ -37,13 +50,16 @@ export default async function AppPage(props: {
   params: Promise<{ slug: string }>
 }) {
   const params = await props.params
-  if (!APPS[params.slug]) notFound()
+  const app = APPS[params.slug]
+  if (!app) notFound()
+
+  const appSrc = app.assetPath ?? `/apps/${app.sourceSlug ?? params.slug}/index.html`
 
   return (
     <>
     <h1 className="sr-only">{APPS[params.slug].title}</h1>
     <iframe
-      src={`/apps/${params.slug}/index.html`}
+      src={appSrc}
       style={{
         position: 'fixed',
         top: 0,
@@ -52,7 +68,7 @@ export default async function AppPage(props: {
         height: '100vh',
         border: 'none',
       }}
-      title={APPS[params.slug].title}
+      title={app.title}
     />
     </>
   )

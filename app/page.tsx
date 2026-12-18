@@ -65,6 +65,7 @@ const displaySections = [
 
 const FEATURED_APPS = [
   { slug: "sibaq", title: "سباق الفردوس الأعلى", description: "تتبع عباداتك اليومية وأعمال القلوب والأذكار ومدارج السالكين", icon: "🕌" },
+  { slug: "saghir-scientist", title: "العالِم الصغير", description: "أنشطة تعليمية تفاعلية للأطفال في الرياضيات واللغة العربية والإنجليزية والعلوم", icon: "🔬" },
   { slug: "sabab", title: "فاتبع سبباً | Sabab", description: "مخطط عملي للمهام والأفكار يساعدك على اختيار مسار واحد وإغلاق الحلقات المفتوحة", icon: "◎" },
 ];
 
@@ -272,7 +273,7 @@ export default async function HomePage() {
             {/* Apps Section — hardcoded only when CMS hasn't supplied an apps-feature block */}
             {!cmsHasApps && (
               <section>
-                <SectionHeader name="تطبيقاتنا الإسلامية" slug="apps" />
+                <SectionHeader name="مواد إثرائية" slug="apps" />
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                   {FEATURED_APPS.map(app => (
                     <Link key={app.slug} href={`/apps/${app.slug}`} target="_blank" rel="noopener noreferrer"

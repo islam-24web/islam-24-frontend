@@ -81,8 +81,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
+  const appRoutes: MetadataRoute.Sitemap = ["sibaq", "saghir-scientist", "sabab"].map((slug) => ({
+    url: `${SITE_URL}/apps/${slug}`,
+    lastModified: latestArticle,
+    changeFrequency: "monthly" as const,
+    priority: 0.5,
+  }));
+
   return [
     ...staticRoutes,
+    ...appRoutes,
     ...pageRoutes,
     ...articleRoutes,
     ...divineNameRoutes,

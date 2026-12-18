@@ -1,0 +1,15 @@
+{
+  "_policy": "Temporary, owner-approved exceptions for DevSecOps scanners. Max 90 days. Each needs a risk ID in SECURITY-RISK-REGISTER.md (ops repo). Expired or incomplete entries block the fast lane. See ops/devsecops/README.md.",
+  "_example": {
+    "id": "RISK-000",
+    "tool": "semgrep | gitleaks | zap",
+    "rule": "rule id (with optional path prefix) OR use fingerprint",
+    "path": "src/optional/prefix",
+    "fingerprint": "exact fingerprint from the report (gitleaks: commit:file:rule:line)",
+    "reason": "why it is acceptable for now",
+    "approved_by": "owner",
+    "approved_on": "2026-12-11",
+    "expires": "2027-03-10"
+  },
+  "exceptions": []
+}
