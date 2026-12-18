@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { getName } from "@/lib/content/queries";
+import { RelatedLinks } from "@/components/reader/RelatedLinks";
+import SaveToggle from "@/components/reader/SaveToggle";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import {
@@ -74,6 +77,8 @@ export default async function DivineNamePage(props: Props) {
   if (!name) notFound();
 
   const all = await getAllDivineNames();
+  // Linked passages, recordings and videos come from the reading content; a missing or empty record just hides the block.
+  const reading = await getName(params.slug).catch(() => null);
   const sorted = [...all].sort((a, b) => a.number - b.number);
   const idx = sorted.findIndex((n) => n.slug === name.slug);
   const prev = idx > 0 ? sorted[idx - 1] : null;
@@ -141,6 +146,7 @@ export default async function DivineNamePage(props: Props) {
             <h1 className="mt-3 text-5xl sm:text-6xl lg:text-7xl font-bold text-gray-900 leading-none">
               {name.arabic}
             </h1>
+            <div className="r-inline mt-4"><SaveToggle kind="name" path={`/asma-allah/${name.slug}`} /></div>
             <p className="mt-4 text-base text-gray-500">
               {name.transliteration}
               {name.rootLetters ? (
@@ -191,6 +197,12 @@ export default async function DivineNamePage(props: Props) {
               </Link>
             ) : <span className="flex-1" />}
           </nav>
+        )}
+
+        {reading && reading.marginLinks.length > 0 && (
+          <div className="r-inline mx-auto max-w-3xl px-6 pb-12">
+            <RelatedLinks links={reading.marginLinks} />
+          </div>
         )}
       </article>
     </>

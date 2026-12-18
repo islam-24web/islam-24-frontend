@@ -90,11 +90,14 @@ const nextConfig = {
       },
       // Human-friendly topical aliases requested for LLM/AEO discovery.
       // They point at the canonical routes to avoid duplicate indexed pages.
+      // The Qur'an passages hub lives at /quran once QURAN_HUB=on; until then the old redirect stays.
+      ...(process.env.QURAN_HUB === "on" ? [] : [
       {
-        source: "/quran",
-        destination: "/category/quran-tafsir",
-        permanent: true,
-      },
+          source: "/quran",
+          destination: "/category/quran-tafsir",
+          permanent: true,
+        },
+      ]),
       {
         source: "/hadith",
         destination: "/category/hadith",

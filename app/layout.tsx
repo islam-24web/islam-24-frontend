@@ -9,7 +9,10 @@ import { buildWebsite } from "@/lib/seo/schema/website";
 import SiteHeader from "@/components/layout/SiteHeader";
 import SiteFooter from "@/components/layout/SiteFooter";
 import ThemeScript from "@/components/theme/ThemeScript";
+import { getSectionPresence } from "@/lib/content/queries";
+import type { NavItem } from "@/types/strapi";
 import "./globals.css";
+import "./(reader)/reader.css";
 
 const sans = Noto_Kufi_Arabic({
   subsets: ["arabic", "latin"],
@@ -37,8 +40,23 @@ export function generateMetadata(): Metadata {
   };
 }
 
+/** Reading sections appear in the menu only when they have published content; "saved" is always there. */
+async function readerNavItem(): Promise<NavItem[]> {
+  const presence = await getSectionPresence().catch(() => null);
+  const link = (id: number, name: string, url: string) => ({ id, name, url, is_external: false });
+  const sub = [
+    ...(presence?.quran ? [link(9001, "مقاطع من القرآن", "/quran")] : []),
+    ...(presence?.audio ? [link(9002, "استمع", "/audio")] : []),
+    ...(presence?.videos ? [link(9003, "شاهد", "/videos")] : []),
+    ...(presence?.journeys ? [link(9004, "الرحلات", "/journeys")] : []),
+    ...(presence?.sources ? [link(9005, "المصادر", "/sources")] : []),
+    link(9006, "المحفوظات", "/saved"),
+  ];
+  return [{ id: 9000, label: "للقراءة", href: null, is_external: false, highlight: false, sub_items: sub }];
+}
+
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [navigation, footer] = await Promise.all([getNavigation(), getFooter()]);
+  const [navigation, footer, extraItems] = await Promise.all([getNavigation(), getFooter(), readerNavItem()]);
   return (
     <html lang="ar" dir="rtl" className={`${sans.variable} ${serif.variable}`} suppressHydrationWarning>
       <head>
@@ -47,7 +65,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="min-h-screen flex flex-col bg-[color:var(--site-bg)] font-sans text-[color:var(--site-text)] antialiased transition-colors">
         <GoogleTagManager gtmId="GTM-PHJ2X8ZN" />
         <JsonLd graph={[buildOrganization(), buildWebsite()]} />
-        <SiteHeader navigation={navigation} />
+        <SiteHeader navigation={navigation} extraItems={extraItems} />
         <main className="flex-1">{children}</main>
         <SiteFooter footer={footer} />
         <GoogleAnalytics gaId="G-148QLR48P0" />

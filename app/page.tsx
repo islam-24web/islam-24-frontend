@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import ResumeLine from "@/components/reader/ResumeLine";
+import ReaderStrip from "@/components/home/ReaderStrip";
 import { DEFAULT_OG_IMAGE } from "@/lib/seo/site";
 import Image from "next/image";
 import Link from "next/link";
@@ -233,11 +235,14 @@ export default async function HomePage() {
     <div dir="rtl" className="site-page min-h-screen">
       <div className="site-main max-w-7xl mx-auto px-4">
         <h1 className="sr-only">إسلام 24 — قرآن، سنة، أدعية، أذكار، أسماء الله الحسنى</h1>
+        <div className="r-inline"><ResumeLine /></div>
         <div className="flex flex-col lg:flex-row gap-8 xl:gap-10">
           {/* Content */}
           <div className="site-stack flex-1 min-w-0">
             {/* Hero — inline swiper runs unless CMS has supplied a home-hero block */}
             {!cmsHasHomeHero && <HeroSwiper articles={heroArticles} />}
+
+            <ReaderStrip />
 
             {/* Daily Content Cards */}
             {useCms ? (

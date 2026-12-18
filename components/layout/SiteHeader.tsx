@@ -9,6 +9,8 @@ import BrandLogo from "@/components/layout/BrandLogo";
 
 interface Props {
   navigation: Navigation | null;
+  /** Extra nav entries added by the site itself (reading sections), after the CMS items. */
+  extraItems?: NavItem[];
 }
 
 const FALLBACK_ITEMS: NavItem[] = [
@@ -92,7 +94,7 @@ function NavItemLink({ item }: { item: NavItem }) {
   );
 }
 
-export default function SiteHeader({ navigation }: Props) {
+export default function SiteHeader({ navigation, extraItems = [] }: Props) {
   const taglineAr = navigation?.tagline_ar ?? "بوابتك الإسلامية الشاملة";
   const showDate = navigation?.show_date_strip ?? true;
 
@@ -154,12 +156,13 @@ export default function SiteHeader({ navigation }: Props) {
     };
   }, []);
 
-  const items: NavItem[] =
+  const cmsItems: NavItem[] =
     navigation?.nav_items && navigation.nav_items.length > 0
       ? navigation.nav_items
       : navigation?.links && navigation.links.length > 0
       ? linksToItems(navigation.links)
       : FALLBACK_ITEMS;
+  const items: NavItem[] = [...cmsItems, ...extraItems];
 
   const flatItems: { id: number; label: string; href: string; is_external: boolean }[] = items.flatMap((item) => {
     if (item.sub_items && item.sub_items.length > 0) {

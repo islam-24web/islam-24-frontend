@@ -3,6 +3,10 @@ import { searchArticles } from "@/lib/api";
 import { getSiteUrl } from "@/lib/seo/site";
 import { JsonLd } from "@/lib/seo/schema/core";
 import { buildItemList } from "@/lib/seo/schema/item-list";
+import Link from "next/link";
+import { findPassagesOverlapping, listSurahMeta, searchContent, type SearchHit } from "@/lib/content/queries";
+import { parseQuranRef, quranRefLabel } from "@/lib/quran/reference";
+import { passageCitation } from "@/lib/reader/links";
 import ArticleCard from "@/components/blog/ArticleCard";
 import Pagination from "@/components/ui/Pagination";
 
@@ -42,9 +46,25 @@ export default async function SearchPage(props: Props) {
   const query = normalizeQuery(searchParams.q);
   const page = Math.max(1, Number(searchParams.page) || 1);
   const pageSize = 12;
-  const response = query
+  const ref = query ? parseQuranRef(query) : null;
+  const response = query && !ref
     ? await searchArticles({ query, page, pageSize })
     : null;
+  // Names, Qur'an passages, recordings and videos: first page only, and never allowed to break article search.
+  const [others, overlapping, surahs] = await Promise.all([
+    query && !ref && page === 1
+      ? searchContent(query, ["name", "passage", "audio", "video"]).catch(() => null)
+      : Promise.resolve(null),
+    ref ? findPassagesOverlapping(ref).catch(() => null) : Promise.resolve(null),
+    ref ? listSurahMeta().catch(() => null) : Promise.resolve(null),
+  ]);
+  const OTHER_LABELS: { key: SearchHit["kind"]; label: string }[] = [
+    { key: "name", label: "أسماء الله" },
+    { key: "passage", label: "المقاطع القرآنية" },
+    { key: "audio", label: "التسجيلات" },
+    { key: "video", label: "الفيديو" },
+  ];
+  const otherGroups = OTHER_LABELS.map((g) => ({ ...g, hits: (others?.hits ?? []).filter((h) => h.kind === g.key) })).filter((g) => g.hits.length);
 
   const articles = response?.data ?? [];
   const pagination = response?.meta.pagination;
@@ -90,7 +110,47 @@ export default async function SearchPage(props: Props) {
             </form>
           </div>
 
-          {query ? (
+          {ref && (
+            <section className="r-inline mx-auto mt-10 max-w-2xl" aria-labelledby="ref-h" aria-live="polite">
+              <h2 id="ref-h" className="r-h3">الموضع {quranRefLabel(ref)}</h2>
+              {overlapping && overlapping.length > 0 ? (
+                <ul className="r-list">
+                  {overlapping.map((p) => (
+                    <li key={p.slug}>
+                      <Link className="r-list-link" href={`/quran/${p.slug}`}>
+                        <span className="r-list-meta">{passageCitation(p, surahs?.get(p.surah)?.name)}</span>
+                        {p.heading && <span className="r-list-title">{p.heading}</span>}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="r-empty">لا يوجد في الموقع مقطع مختار يشمل هذا الموضع.</p>
+              )}
+            </section>
+          )}
+
+          {otherGroups.length > 0 && (
+            <div className="r-inline mx-auto mt-10 max-w-2xl" aria-live="polite">
+              {otherGroups.map((g) => (
+                <section key={g.key} aria-labelledby={`g-${g.key}`} style={{ marginBlockEnd: "1.5rem" }}>
+                  <h2 id={`g-${g.key}`} className="r-h3">{g.label}</h2>
+                  <ul className="r-list">
+                    {g.hits.map((h) => (
+                      <li key={h.href}>
+                        <Link className="r-list-link" href={h.href}>
+                          <span className="r-list-title">{h.title}</span>
+                          {h.meta && <span className="r-muted" style={{ display: "block" }}>{h.meta}</span>}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
+          )}
+
+          {query && !ref ? (
             <div className="mt-12">
               <p className="site-muted mb-8 text-center text-sm">
                 {pagination?.total
@@ -123,14 +183,14 @@ export default async function SearchPage(props: Props) {
                 </div>
               )}
             </div>
-          ) : (
+          ) : !ref ? (
             <div className="site-empty mx-auto mt-12 max-w-xl rounded-lg border p-8 text-center">
               <h2 className="site-title text-lg font-bold">ابدأ البحث</h2>
               <p className="site-muted mt-2 text-sm leading-[2]">
-                اكتب كلمة أو موضوعاً للبحث في مقالات إسلام 24.
+                اكتب كلمة أو موضوعاً للبحث في مقالات إسلام 24، أو موضعًا قرآنيًا مثل ٢:٢٥٥.
               </p>
             </div>
-          )}
+          ) : null}
         </div>
       </section>
     </>
