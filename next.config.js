@@ -49,14 +49,26 @@ const nextConfig = {
   async headers() {
     return [
       {
+        // Everything except /apps gets DENY (apps are framed by this site, below).
+        source: "/((?!apps/).*)",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+        ],
+      },
+      {
         source: "/(.*)",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "X-Frame-Options", value: "DENY" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
         ],
+      },
+      {
+        // The app pages embed their own static app in a same-origin iframe.
+        // Allow framing by this site only; every other page stays DENY.
+        source: "/apps/:path*",
+        headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
       },
       {
         source: "/sitemap.xml",

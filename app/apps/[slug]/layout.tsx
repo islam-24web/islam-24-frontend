@@ -3,11 +3,7 @@ export default function AppLayout({
 }: {
   children: React.ReactNode
 }) {
-  return (
-    <html lang="ar" dir="rtl">
-      <body style={{ margin: 0, padding: 0 }}>
-        {children}
-      </body>
-    </html>
-  )
+  // The root layout already provides <html> and <body>; nesting them again
+  // caused a hydration error that removed the app iframe.
+  return <>{children}</>
 }
