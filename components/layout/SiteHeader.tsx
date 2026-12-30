@@ -97,6 +97,11 @@ function NavItemLink({ item }: { item: NavItem }) {
 export default function SiteHeader({ navigation, extraItems = [] }: Props) {
   const taglineAr = navigation?.tagline_ar ?? "بوابتك الإسلامية الشاملة";
   const showDate = navigation?.show_date_strip ?? true;
+  // Set in the browser: a saved page would otherwise show the day it was built.
+  const [today, setToday] = useState("");
+  useEffect(() => {
+    setToday(new Date().toLocaleDateString("ar-EG", { weekday: "long", year: "numeric", month: "long", day: "numeric" }));
+  }, []);
 
   // ── scroll-aware: hide top-bar on scroll-down, reveal on scroll-up ──
   // Uses an anchor-point approach: state only changes after scrolling
@@ -198,12 +203,7 @@ export default function SiteHeader({ navigation, extraItems = [] }: Props) {
             <div className="flex items-center gap-2">
               {showDate && (
                 <div className="hidden text-xs font-semibold text-[color:var(--site-header-muted)] lg:block">
-                  {new Date().toLocaleDateString("ar-EG", {
-                    weekday: "long",
-                    year: "numeric",
-                    month: "long",
-                    day: "numeric",
-                  })}
+                  {today}
                 </div>
               )}
               <HeaderSearchForm id="site-search-desktop" className="hidden w-56 md:flex lg:w-64" />

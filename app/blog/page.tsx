@@ -105,7 +105,8 @@ export default async function BlogPage(props: Props) {
               <Pagination
                 currentPage={pagination.page}
                 pageCount={pagination.pageCount}
-                basePath={categorySlug ? `/blog?category=${categorySlug}` : "/blog"}
+                basePath="/blog"
+                extraParams={categorySlug ? new URLSearchParams({ category: categorySlug }) : undefined}
               />
             )}
           </>

@@ -1,0 +1,17 @@
+{
+  // Test copy of islam-24.com. No route and no custom domain on purpose.
+  "name": "islam-24-static-preview",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": { "TEST_COPY": "1" },
+  "assets": {
+    "directory": "./out",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "not_found_handling": "none",
+    // Files first for real assets, the Worker for pages.
+    "run_worker_first": ["/*", "!/_next/*", "!/apps/*/*", "!/images/*", "!/*.txt", "!/*.xml", "!/*.json", "!/*.ico", "!/*.png", "!/*.svg", "!/*.webp"]
+  }
+}

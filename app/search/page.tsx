@@ -9,8 +9,11 @@ import { parseQuranRef, quranRefLabel } from "@/lib/quran/reference";
 import { passageCitation } from "@/lib/reader/links";
 import ArticleCard from "@/components/blog/ArticleCard";
 import Pagination from "@/components/ui/Pagination";
+import StaticSearch from "@/components/search/StaticSearch";
 
 const SITE_URL = getSiteUrl();
+/** The static copy has no server: it searches a ready-made index in the browser. */
+const STATIC = process.env.STATIC_SITE === "1";
 
 interface Props {
   searchParams: Promise<{
@@ -24,8 +27,7 @@ function normalizeQuery(value: string | undefined): string {
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const searchParams = await props.searchParams;
-  const query = normalizeQuery(searchParams.q);
+  const query = STATIC ? "" : normalizeQuery((await props.searchParams).q);
   const title = query ? `Search results for "${query}"` : "Search";
   return {
     title,
@@ -42,6 +44,16 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 export default async function SearchPage(props: Props) {
+  if (STATIC) {
+    return (
+      <section className="site-page py-14 sm:py-20">
+        <div className="mx-auto max-w-7xl px-6">
+          <h1 className="site-title text-center text-3xl font-extrabold sm:text-4xl">البحث في إسلام 24</h1>
+          <StaticSearch />
+        </div>
+      </section>
+    );
+  }
   const searchParams = await props.searchParams;
   const query = normalizeQuery(searchParams.q);
   const page = Math.max(1, Number(searchParams.page) || 1);
