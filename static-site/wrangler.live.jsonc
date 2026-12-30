@@ -1,0 +1,17 @@
+{
+  // LIVE: answers islam-24.com in front of Railway. Undo: delete the route (docs in static-site/README.md).
+  "name": "islam-24-site",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "islam-24.com/*", "zone_name": "islam-24.com" }],
+  "vars": { "LIVE": "1" },
+  "assets": {
+    "directory": "./out",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "not_found_handling": "none",
+    "run_worker_first": true
+  }
+}

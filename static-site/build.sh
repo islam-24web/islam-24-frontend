@@ -1,6 +1,6 @@
 #!/bin/bash
-# Builds the static copy from the CMS and, with --deploy, uploads it to the test
-# address (never to islam-24.com). Keys come from set-keys.sh and are not printed.
+# Builds the static copy from the CMS and uploads it:
+# --deploy to the test address, --live to islam-24.com. Keys come from set-keys.sh and are not printed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 keys="$HOME/.config/islam24-static"
@@ -24,11 +24,13 @@ for _ in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:3422/robots.txt &
 node static-site/snapshot.mjs http://127.0.0.1:3422 static-site/out
 failed=$(curl -s http://127.0.0.1:14337/failures)
 [ "$failed" = 0 ] || { echo "$failed CMS requests failed: the copy may miss content, not uploaded. Run again."; exit 1; }
-if [ "${1:-}" = "--deploy" ]; then
+config=wrangler.jsonc
+if [ "${1:-}" = "--live" ]; then config=wrangler.live.jsonc; sed -i '' '/X-Robots-Tag/d' static-site/out/_headers; fi
+if [ "${1:-}" = "--deploy" ] || [ "${1:-}" = "--live" ]; then
   secrets=(); [ -f "$keys/firebase.env" ] && secrets=(--secrets-file "$keys/firebase.env")
   # An upload can hang on a dropped connection: give up after 20 minutes, try 3 times.
   for try in 1 2 3; do
-    if perl -e 'alarm 1200; exec @ARGV' npx --yes wrangler@4.176.1 deploy -c static-site/wrangler.jsonc ${secrets[@]+"${secrets[@]}"} > static-site/deploy.log 2>&1; then tail -4 static-site/deploy.log; exit 0; fi
+    if perl -e 'alarm 1200; exec @ARGV' npx --yes wrangler@4.176.1 deploy -c "static-site/$config" ${secrets[@]+"${secrets[@]}"} > static-site/deploy.log 2>&1; then tail -4 static-site/deploy.log; exit 0; fi
     echo "upload try $try failed"
   done
   tail -8 static-site/deploy.log; exit 1

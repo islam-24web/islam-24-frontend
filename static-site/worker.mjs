@@ -1,4 +1,8 @@
-/** Serves the saved copy of islam-24.com. No CMS and no database behind it. */
+/**
+ * Serves the saved copy of islam-24.com. On the live domain (LIVE=1) anything the
+ * copy does not hold goes on to the normal server: the newsletter, the editor's
+ * preview, CMS notices, pages published after the last build and older files.
+ */
 import { fileFor } from "./address.mjs";
 import redirects from "./redirects.json";
 
@@ -32,17 +36,29 @@ export default {
       if (r.status !== 200) return null;
       return send(r.body, status, { "Content-Type": type, "Cache-Control": PAGE_CACHE, ...(etag && status === 200 ? { ETag: etag } : {}), ...extra });
     };
-    const missing = async () => (await stored("/404.html", "text/html; charset=utf-8", 404)) ?? send("Not found", 404);
+    const server = () => (env.ORIGIN ? fetch(new Request(env.ORIGIN + url.pathname + url.search, request), { redirect: "manual" }) : fetch(request));
+    const live = env.LIVE === "1";
+    const missing = async () => (live && !url.pathname.startsWith("/_pages")) ? server() : (await stored("/404.html", "text/html; charset=utf-8", 404)) ?? send("Not found", 404);
 
     let path;
     try { path = decodeURIComponent(url.pathname); } catch { return send("Bad request", 400); }
 
+    if (live && (/^\/api\/(newsletter|revalidate|preview)(\/|$)/.test(path) || /__prerender_bypass=/.test(request.headers.get("Cookie") ?? ""))) return server();
     if (path === "/api/newsletter" && request.method === "POST") {
       return send(JSON.stringify({ error: "الاشتراك متوقف في النسخة التجريبية" }), 503, { "Content-Type": "application/json", "Cache-Control": "no-store" });
     }
     if (request.method !== "GET" && request.method !== "HEAD") return send("Method not allowed", 405, { Allow: "GET, HEAD" });
     if (path.startsWith("/_pages")) return missing();
     if (/^\/(jobs|en)(\/|$)/.test(path)) return send("Gone", 410, { "Content-Type": "text/plain; charset=utf-8", "X-Robots-Tag": "noindex" });
+
+    // Real files (scripts, images, app files). Files of an older release are not in the copy: the server has them.
+    if (/^\/_next\/|\.[a-z0-9]{2,5}$/i.test(path)) {
+      const r = await env.ASSETS.fetch(request);
+      if (![200, 206, 304].includes(r.status)) return missing();
+      const extra = Object.fromEntries(["Content-Type", "ETag", "Cache-Control"].map((k) => [k, r.headers.get(k)]).filter(([, v]) => v));
+      if (path.startsWith("/_next/static/")) extra["Cache-Control"] = "public, max-age=31536000, immutable";
+      return send(r.status === 304 ? null : r.body, r.status, extra);
+    }
 
     for (const r of TABLE) {
       const m = r.re.exec(url.pathname);
