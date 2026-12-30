@@ -1,5 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Static copy: a rebuild for new content keeps the same build id, so open pages keep working.
+  ...(process.env.STATIC_SITE === "1" && process.env.STATIC_BUILD_ID ? { generateBuildId: () => process.env.STATIC_BUILD_ID } : {}),
   images: {
     remotePatterns: [
       {
