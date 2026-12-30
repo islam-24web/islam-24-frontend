@@ -7,13 +7,20 @@
  */
 import { useEffect, useState } from "react";
 import { MEDIA_EVENT, formatTime } from "./AudioProvider";
+import { startFromAddress } from "@/lib/media/start-time";
 import { youTubeEmbedUrl, youTubeWatchUrl } from "@/lib/media/youtube";
 
 export default function VideoFacade({
-  youtubeId, title, posterUrl, start,
-}: { youtubeId: string; title: string; posterUrl?: string | null; start?: number | null }) {
+  youtubeId, title, posterUrl, start, duration,
+}: { youtubeId: string; title: string; posterUrl?: string | null; start?: number | null; duration?: number | null }) {
   const [on, setOn] = useState(false);
   const [at, setAt] = useState<number>(start ?? 0);
+
+  // The static copy saves one page per video, so it reads ?t= in the browser.
+  useEffect(() => {
+    const t = startFromAddress(duration);
+    if (t !== null) setAt(t);
+  }, [duration]);
 
   useEffect(() => {
     const onOther = (e: Event) => { if ((e as CustomEvent).detail !== "video") setOn(false); };

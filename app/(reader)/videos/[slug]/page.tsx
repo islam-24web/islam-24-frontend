@@ -59,7 +59,7 @@ export default async function VideoPage(props: Props) {
             {v.originalDate ? <> · نُشر أصلًا في <time dateTime={v.originalDate}>{formatDate(v.originalDate)}</time></> : null}
           </p>
         </header>
-        <VideoFacade youtubeId={v.youtubeId} title={v.title} posterUrl={v.poster?.url} start={start} />
+        <VideoFacade youtubeId={v.youtubeId} title={v.title} posterUrl={v.poster?.url} start={start} duration={v.durationSeconds} />
         <div style={{ marginBlockStart: "1rem" }}><SaveToggle kind="video" path={`/videos/${v.slug}`} /></div>
         <div className="r-narrow" style={{ marginInline: 0 }}>
           {v.summary && <p className="r-lede" style={{ marginBlockStart: "1.5rem" }}>{v.summary}</p>}

@@ -1,11 +1,19 @@
 "use client";
+import { useEffect, useState } from "react";
+import { startFromAddress } from "@/lib/media/start-time";
 import { formatTime, useAudio, type AudioTrack } from "./AudioProvider";
 
 /** Starts (or resumes) a recording in the persistent player. Never autoplays. */
-export function PlayAudioButton({ track, start, label, className }: {
+export function PlayAudioButton({ track, start: given, label, className }: {
   track: AudioTrack; start?: number | null; label?: string; className?: string;
 }) {
   const a = useAudio();
+  // The static copy saves one page per recording, so it reads ?t= in the browser.
+  const [asked, setAsked] = useState<number | null>(null);
+  useEffect(() => {
+    if (window.location.pathname === `/audio/${track.slug}`) setAsked(startFromAddress(track.durationSeconds));
+  }, [track.slug, track.durationSeconds]);
+  const start = given ?? asked;
   const current = a.track?.slug === track.slug;
   const text = label ?? (current && a.playing ? "إيقاف مؤقت" : current ? "متابعة الاستماع" : "استمع");
   return (
