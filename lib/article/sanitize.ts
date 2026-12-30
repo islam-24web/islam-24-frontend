@@ -23,6 +23,14 @@ const BODY_TAG_RE = /<\/?body\b[^>]*>/gi;
 // emits validated schema, and these copies carry wrong URLs and incomplete
 // publishers (Ahrefs: schema.org validation errors on every divine name).
 const JSON_LD_RE = /<script\b[^>]*application\/ld\+json[^>]*>[\s\S]*?<\/script>/gi;
+// The same block after a save in the Strapi rich-text editor: the <script> tag
+// is dropped and its JSON stays as a normal paragraph that readers can see.
+const Q = '(?:"|&quot;|&#34;)';
+const GAP = "(?:\\s|&nbsp;|<br\\s*/?>)*";
+const JSON_LD_TEXT_RE = new RegExp(
+  `<p\\b[^>]*>${GAP}\\{${GAP}${Q}@(?:context|graph)${Q}${GAP}:(?:(?!</p>)[\\s\\S])*</p>`,
+  "gi",
+);
 const LEGACY_LINKS: Array<[RegExp, string]> = [
   [/href="(https?:\/\/(www\.)?islam-24\.com)?\/apps\/sibaq-al-firdaws"/gi, 'href="/apps/sibaq"'],
 ];
@@ -42,6 +50,7 @@ export function sanitizeArticleBody(html: string): string {
     .replace(BODY_TAG_RE, "")
     .replace(ORPHAN_HEAD_TAG_RE, "")
     .replace(JSON_LD_RE, "")
+    .replace(JSON_LD_TEXT_RE, "")
     // The article page renders the title as the page's only <h1>; body
     // headings pasted as <h1> become <h2> so each page keeps a single h1.
     .replace(H1_OPEN_RE, "<h2$1")
