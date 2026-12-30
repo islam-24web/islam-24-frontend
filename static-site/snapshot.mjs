@@ -45,7 +45,8 @@ await pool(queue, 8, async (p) => {
   await save(`_pages${f}.rsc`, Buffer.from(await rsc.arrayBuffer()));
   pages.push(p);
   for (const m of html.matchAll(/<a [^>]*href="(\/[^"]*)"/g)) {
-    const l = m[1].replaceAll("&amp;", "&").split("#")[0] || "/";
+    // ?t= (start time) is read in the browser: it is the same page, not another one.
+    const l = m[1].replaceAll("&amp;", "&").split("#")[0].replace(/\?t=\d+$/, "") || "/";
     if (!l.startsWith("//") && !seen.has(l) && isPage(l)) { seen.add(l); queue.push(l); }
   }
   for (const m of html.matchAll(/https?:\/\/[^"'\s<>\\]*\/opengraph-image[^"'\s<>\\]*/g)) images.add(new URL(m[0].replaceAll("&amp;", "&")).pathname);
